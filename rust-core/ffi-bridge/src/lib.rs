@@ -134,6 +134,51 @@ pub enum ProbeResult {
 static RUNTIME: OnceLock<Result<Runtime, std::io::Error>> = OnceLock::new();
 
 #[derive(uniffi::Record)]
+pub struct SubscriptionResponse {
+    pub body: String,
+    pub metadata: std::collections::HashMap<String, String>,
+}
+
+// The Android subscription API is synchronous and runs on its IO worker.
+#[uniffi::export]
+pub fn fetch_subscription(
+    url: String,
+    agent: String,
+    headers: std::collections::HashMap<String, String>,
+    http_port: u16,
+    username: Option<String>,
+    password: Option<String>,
+    timeout_ms: u32,
+) -> Option<SubscriptionResponse> {
+    use core_net::endpoint::{LocalProxy, Transport};
+    let proxy = if http_port == 0 {
+        None
+    } else {
+        Some(LocalProxy {
+            transport: Transport::HttpConnect,
+            port: http_port,
+            credentials: username
+                .zip(password)
+                .filter(|(u, p)| !u.trim().is_empty() && !p.trim().is_empty()),
+        })
+    };
+    let runtime = RUNTIME.get_or_init(Runtime::new).as_ref().ok()?;
+    let result = runtime
+        .block_on(core_net::subscription::fetch(
+            url,
+            agent,
+            headers,
+            proxy,
+            Duration::from_millis(timeout_ms.into()),
+        ))
+        .ok()?;
+    Some(SubscriptionResponse {
+        body: result.body,
+        metadata: result.metadata,
+    })
+}
+
+#[derive(uniffi::Record)]
 pub struct TunnelOptions {
     pub port: u16,
     pub mtu: u16,

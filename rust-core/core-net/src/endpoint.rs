@@ -25,7 +25,7 @@ pub struct Endpoint {
 }
 
 impl LocalProxy {
-    fn client(&self, builder: ClientBuilder) -> Result<Client, Failure> {
+    pub(crate) fn configure(&self, builder: ClientBuilder) -> Result<ClientBuilder, Failure> {
         if self.port == 0 {
             return Err(Failure::InvalidTarget);
         }
@@ -46,9 +46,11 @@ impl LocalProxy {
             }
             proxy = proxy.basic_auth(user, pass);
         }
-        builder
-            .no_proxy()
-            .proxy(proxy)
+        Ok(builder.no_proxy().proxy(proxy))
+    }
+
+    fn client(&self, builder: ClientBuilder) -> Result<Client, Failure> {
+        self.configure(builder)?
             .https_only(true)
             .redirect(Policy::none())
             .timeout(Duration::from_secs(5))

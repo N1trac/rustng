@@ -3,6 +3,8 @@ package com.v2ray.ang.handler
 import android.content.Context
 import java.io.File
 import com.v2ray.ang.dto.CoreConfigContext
+import com.v2ray.ang.dto.UrlContentRequest
+import okhttp3.Headers
 import com.v2ray.ang.dto.OutboundTrafficStat
 import com.v2ray.ang.dto.V2rayConfig
 import com.v2ray.ang.dto.entities.ProfileItem
@@ -11,6 +13,10 @@ import com.v2ray.ang.dto.entities.RulesetItem
 // Keep the original Android-only build usable without a Rust toolchain.
 internal object RustBackend {
     val available = false
+    fun downloadSubscription(
+        request: UrlContentRequest, agent: String, headers: Map<String, String>,
+        onHeaders: ((Headers) -> Unit)?
+    ): String? = null
     fun traffic(payload: String): List<OutboundTrafficStat>? = null
     suspend fun serveTun(fd: Int) = Unit
     fun changeTunnelPort(port: Int): Boolean = false

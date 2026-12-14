@@ -509,7 +509,7 @@ object AngConfigManager {
                     captureUsageInfo
                 )
             } catch (e: Exception) {
-                LogUtil.e(AppConfig.ANG_PACKAGE, "Update subscription: proxy not ready or other error", e)
+                LogUtil.e(AppConfig.ANG_PACKAGE, "Subscription proxy request failed (${e.javaClass.simpleName})")
                 ""
             }
             if (configText.isEmpty()) {
@@ -523,7 +523,7 @@ object AngConfigManager {
                         captureUsageInfo
                     )
                 } catch (e: Exception) {
-                    LogUtil.e(AppConfig.TAG, "Update subscription: Failed to get URL content with user agent", e)
+                    LogUtil.e(AppConfig.TAG, "Direct subscription request failed (${e.javaClass.simpleName})")
                     ""
                 }
             }

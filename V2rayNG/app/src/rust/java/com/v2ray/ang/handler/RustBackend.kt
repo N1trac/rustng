@@ -4,6 +4,10 @@ import android.content.Context
 import android.os.Process
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.dto.CoreConfigContext
+import com.v2ray.ang.dto.UrlContentRequest
+import com.v2ray.ang.rustcore.fetchSubscription
+import okhttp3.Headers
+import java.io.IOException
 import com.v2ray.ang.dto.OutboundTrafficStat
 import com.v2ray.ang.dto.V2rayConfig
 import com.v2ray.ang.dto.VmessQRCode
@@ -37,6 +41,26 @@ import java.util.concurrent.atomic.AtomicReference
 
 internal object RustBackend : FmtBase() {
     val available by lazy { Process.is64Bit() }
+
+    fun downloadSubscription(
+        request: UrlContentRequest, agent: String, headers: Map<String, String>,
+        onHeaders: ((Headers) -> Unit)?
+    ): String? {
+        if (!available || request.httpPort !in 0..65535 || request.timeout <= 0) return null
+        val result = try {
+            fetchSubscription(
+                request.url ?: return null, agent, headers, request.httpPort.toUShort(),
+                request.proxyUsername, request.proxyPassword, request.timeout.toUInt()
+            )
+        } catch (error: LinkageError) {
+            LogUtil.w(AppConfig.TAG, "Rust subscription client unavailable", error)
+            return null
+        } ?: throw IOException("HTTPS subscription request failed")
+        onHeaders?.invoke(Headers.Builder().apply {
+            result.metadata.forEach { (name, value) -> add(name, value) }
+        }.build())
+        return result.body
+    }
 
     private val meter by lazy { TrafficMeter() }
 

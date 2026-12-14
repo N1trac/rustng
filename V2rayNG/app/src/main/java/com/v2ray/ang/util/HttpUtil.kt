@@ -4,6 +4,7 @@ import com.v2ray.ang.AppConfig
 import com.v2ray.ang.AppConfig.LOOPBACK
 import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.dto.UrlContentRequest
+import com.v2ray.ang.handler.RustBackend
 import okhttp3.Credentials
 import okhttp3.Headers
 import okhttp3.OkHttpClient
@@ -14,9 +15,7 @@ import java.net.IDN
 import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
-import java.net.MalformedURLException
 import java.net.Proxy
-import java.net.URI
 import java.net.URL
 import java.util.concurrent.TimeUnit
 
@@ -149,18 +148,18 @@ object HttpUtil {
         request: UrlContentRequest,
         onResponseHeaders: ((Headers) -> Unit)? = null
     ): String {
-        var currentUrl = request.url
+        val initial = request.url ?: throw IOException("Missing subscription URL")
+        val finalUserAgent = request.userAgent?.takeIf { it.isNotBlank() } ?: "v2rayNG/${BuildConfig.VERSION_NAME}"
+        var headersMap = JsonUtil.parseHeadersToMap(request.requestHeaders)
+        if (initial.startsWith("https://", true) && URL(initial).userInfo == null) {
+            RustBackend.downloadSubscription(request, finalUserAgent, headersMap, onResponseHeaders)?.let { return it }
+        }
+        var currentUrl = initial
         var redirects = 0
         val maxRedirects = 3
 
         while (redirects++ < maxRedirects) {
-            if (currentUrl == null) continue
             val client = buildOkHttpClient(request.timeout, request.httpPort, request.proxyUsername, request.proxyPassword, followRedirects = false)
-            val finalUserAgent = if (request.userAgent.isNullOrBlank()) {
-                "v2rayNG/${BuildConfig.VERSION_NAME}"
-            } else {
-                request.userAgent
-            }
             val requestBuilder = Request.Builder()
                 .url(currentUrl)
                 .get()
@@ -169,17 +168,16 @@ object HttpUtil {
 
             applyEmbeddedBasicAuthHeader(currentUrl, requestBuilder)
 
-
-            val headersMap = JsonUtil.parseHeadersToMap(request.requestHeaders)
             for ((key, value) in headersMap) {
-                LogUtil.d(AppConfig.TAG, "Adding custom header: $key = $value")
+                if (key.equals("Proxy-Authorization", true)) continue
                 try {
                     requestBuilder.header(key, value)
                 } catch (_: IllegalArgumentException) {
                 }
             }
 
-            if (request.httpPort != 0 && !request.proxyUsername.isNullOrBlank() && !request.proxyPassword.isNullOrBlank()) {
+            if (currentUrl.startsWith("http://", true) && request.httpPort != 0 &&
+                !request.proxyUsername.isNullOrBlank() && !request.proxyPassword.isNullOrBlank()) {
                 requestBuilder.header("Proxy-Authorization", Credentials.basic(request.proxyUsername, request.proxyPassword))
             }
 
@@ -190,10 +188,13 @@ object HttpUtil {
                         if (location.isNullOrEmpty()) {
                             throw IOException("Redirect location not found")
                         }
-                        currentUrl = resolveLocation(currentUrl, location)
-                        if (currentUrl.isNullOrEmpty()) {
-                            throw IOException("Failed to resolve redirect location")
+                        val source = response.request.url
+                        val target = source.resolve(location) ?: throw IOException("Invalid redirect")
+                        if (source.isHttps && !target.isHttps) throw IOException("Insecure redirect")
+                        if (source.scheme != target.scheme || source.host != target.host || source.port != target.port) {
+                            headersMap = emptyMap()
                         }
+                        currentUrl = target.toString()
                         continue
                     }
 
@@ -254,25 +255,6 @@ object HttpUtil {
         }
 
         return builder.build()
-    }
-
-    private fun resolveLocation(baseUrl: String, raw: String): String? {
-        return try {
-            val locUri = URI(raw)
-            val baseUri = URI(baseUrl)
-            val resolved = if (locUri.isAbsolute) locUri else baseUri.resolve(locUri)
-            resolved.toURL().toString()
-        } catch (_: Exception) {
-            try {
-                URL(raw).toString()
-            } catch (_: MalformedURLException) {
-                try {
-                    URL(URL(baseUrl), raw).toString()
-                } catch (_: MalformedURLException) {
-                    null
-                }
-            }
-        }
     }
 
     fun downloadToFile(

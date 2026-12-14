@@ -8,6 +8,7 @@ import com.v2ray.ang.rustcore.compileRoutingRules
 import com.v2ray.ang.rustcore.TrafficMeter
 import com.v2ray.ang.rustcore.TunnelControl
 import com.v2ray.ang.rustcore.decodeSubscription
+import com.v2ray.ang.rustcore.fetchSubscription
 import com.v2ray.ang.rustcore.evaluateRoute
 import com.v2ray.ang.rustcore.missingGeoTags
 import com.v2ray.ang.rustcore.prepareGeoIndex
@@ -28,6 +29,27 @@ import java.net.ServerSocket
 import java.util.Base64
 
 class RustBackendTest {
+    @Test
+    fun subscriptionTokenStaysOutOfProxyHandshake() = runBlocking {
+        ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { listener ->
+            listener.soTimeout = 5000
+            val job = async(Dispatchers.IO) {
+                fetchSubscription("https://feed.invalid/list", "android-test", mapOf("X-Token" to "test-only"),
+                    listener.localPort.toUShort(), "", "", 3000u)
+            }
+            listener.accept().use { socket ->
+                socket.soTimeout = 3000
+                val reader = socket.getInputStream().bufferedReader()
+                assertTrue(reader.readLine().startsWith("CONNECT feed.invalid:443 "))
+                val lines = generateSequence { reader.readLine() }.takeWhile { it.isNotEmpty() }.toList()
+                assertTrue(lines.none { it.contains("test-only") })
+                assertTrue(lines.none { it.startsWith("Proxy-Authorization:", true) })
+                socket.getOutputStream().write("HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n".toByteArray())
+            }
+            assertNull(job.await())
+        }
+    }
+
     private fun parse(link: String) = RustBackend.fromParsedJson(parseProfile(link))
 
     @Test
