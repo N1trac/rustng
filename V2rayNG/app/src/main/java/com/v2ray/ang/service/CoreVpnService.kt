@@ -20,10 +20,19 @@ import com.v2ray.ang.core.CoreServiceManager
 import com.v2ray.ang.handler.AppLocaleManager
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.NotificationManager
+import com.v2ray.ang.handler.RustBackend
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.root.RootLanSharing
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.lang.ref.SoftReference
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -32,6 +41,8 @@ class CoreVpnService : VpnService(), ServiceControl {
     private lateinit var mInterface: ParcelFileDescriptor
     private var isRunning = false
     private var tun2SocksService: Tun2SocksControl? = null
+    private val tunnelScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var tunnelJob: Job? = null
     private val isStartingLock = AtomicBoolean(false)
 
     override fun onCreate() {
@@ -53,6 +64,8 @@ class CoreVpnService : VpnService(), ServiceControl {
 //    }
 
     override fun onDestroy() {
+        tunnelScope.cancel()
+        tunnelJob = null
         super.onDestroy()
         LogUtil.i(AppConfig.TAG, "StartCore-VPN: Service destroyed")
 
@@ -76,6 +89,7 @@ class CoreVpnService : VpnService(), ServiceControl {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         NotificationManager.ensureForeground()
+        if (isRunning && tunnelJob?.isActive == true && CoreServiceManager.isRunning()) return START_STICKY
         // Always-on VPN restarts from OS deliver intent.action == SERVICE_INTERFACE or null intent.
         // Reset any stuck start lock left by a killed process to allow setupVpnService() to run.
         val isSystemVpnStart = intent == null || intent.action == SERVICE_INTERFACE
@@ -303,12 +317,38 @@ class CoreVpnService : VpnService(), ServiceControl {
      * Starts the tun2socks process with the appropriate parameters.
      */
     private fun runTun2socks() {
+        if (BuildConfig.RUST_TUN && RustBackend.available && SettingsManager.isUsingHevTun()) {
+            val vpn = mInterface
+            tunnelJob?.cancel()
+            tunnelJob = tunnelScope.launch {
+                try {
+                    vpn.dup().use { RustBackend.serveTun(it.fd) }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    LogUtil.w(AppConfig.TAG, "VPN: Rust TUN stopped, starting HEV", error)
+                } catch (error: LinkageError) {
+                    LogUtil.w(AppConfig.TAG, "VPN: Rust TUN unavailable, starting HEV", error)
+                }
+                withContext(Dispatchers.Main.immediate) {
+                    if (isRunning && mInterface === vpn) {
+                        tunnelJob = null
+                        startHevTunnel()
+                    }
+                }
+            }
+            return
+        }
+        startHevTunnel()
+    }
+
+    private fun startHevTunnel() {
         if (SettingsManager.isUsingHevTun()) {
             tun2SocksService = TProxyService(
                 context = applicationContext,
                 vpnInterface = mInterface,
                 isRunningProvider = { isRunning },
-                restartCallback = { runTun2socks() }
+                restartCallback = { startHevTunnel() }
             )
         } else {
             tun2SocksService = null
@@ -324,6 +364,8 @@ class CoreVpnService : VpnService(), ServiceControl {
 //        saveVpnNetworkInfo(configName, info)
         unlockStart()
         isRunning = false
+        tunnelJob?.cancel()
+        tunnelJob = null
 
         tun2SocksService?.stopTun2Socks()
         tun2SocksService = null

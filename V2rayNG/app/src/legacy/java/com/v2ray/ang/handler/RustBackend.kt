@@ -3,6 +3,7 @@ package com.v2ray.ang.handler
 import android.content.Context
 import java.io.File
 import com.v2ray.ang.dto.CoreConfigContext
+import com.v2ray.ang.dto.OutboundTrafficStat
 import com.v2ray.ang.dto.V2rayConfig
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.dto.entities.RulesetItem
@@ -10,6 +11,8 @@ import com.v2ray.ang.dto.entities.RulesetItem
 // Keep the original Android-only build usable without a Rust toolchain.
 internal object RustBackend {
     val available = false
+    fun traffic(payload: String): List<OutboundTrafficStat>? = null
+    suspend fun serveTun(fd: Int) = Unit
     suspend fun outboundDelay(config: String, url: String): Long? = null
     suspend fun exitInfo(url: String, port: Int, socks: Boolean, username: String?, password: String?): SpeedtestManager.RemoteEndpointInfo? = null
     fun prepareGeo(context: Context, dir: File) = Unit

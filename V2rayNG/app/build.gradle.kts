@@ -6,6 +6,7 @@ plugins {
 }
 
 val enableRustCore = providers.gradleProperty("enableRustCore").map(String::toBoolean).orElse(false)
+val enableRustTun = providers.gradleProperty("enableRustTun").map(String::toBoolean).orElse(false)
 val rustWorkspace = rootProject.layout.projectDirectory.dir("../rust-core")
 val rustJniDir = layout.buildDirectory.dir("generated/rust/jniLibs")
 val rustKotlinDir = layout.buildDirectory.dir("generated/rust/kotlin")
@@ -15,6 +16,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
+        buildConfigField("boolean", "RUST_TUN", (enableRustCore.get() && enableRustTun.get()).toString())
         applicationId = "com.v2ray.ang"
         minSdk = 24
         targetSdk = 37

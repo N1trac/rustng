@@ -133,6 +133,123 @@ pub enum ProbeResult {
 
 static RUNTIME: OnceLock<Result<Runtime, std::io::Error>> = OnceLock::new();
 
+#[derive(uniffi::Record)]
+pub struct TunnelOptions {
+    pub port: u16,
+    pub mtu: u16,
+    pub username: Option<String>,
+    pub password: Option<String>,
+    pub tcp_seconds: u32,
+    pub udp_seconds: u32,
+}
+
+#[uniffi::export]
+pub async fn run_tunnel(fd: i32, options: TunnelOptions) -> Result<(), BridgeError> {
+    #[cfg(unix)]
+    {
+        use core_net::tun::{self, device::Device};
+        let runtime = RUNTIME
+            .get_or_init(Runtime::new)
+            .as_ref()
+            .map_err(|_| BridgeError::Internal)?;
+        let device = {
+            let _context = runtime.enter();
+            Device::duplicate(fd).map_err(|_| BridgeError::Internal)?
+        };
+        let credentials = match (options.username, options.password) {
+            (Some(user), Some(pass)) => Some((user, pass)),
+            (None, None) => None,
+            _ => return Err(BridgeError::Internal),
+        };
+        let task = runtime.spawn(tun::run(
+            device,
+            tun::Options {
+                port: options.port,
+                mtu: options.mtu,
+                credentials,
+                tcp_secs: options.tcp_seconds,
+                udp_secs: options.udp_seconds,
+            },
+        ));
+        let _cancel_on_drop = CancelOnDrop(task.abort_handle());
+        task.await
+            .map_err(|_| BridgeError::Internal)?
+            .map_err(|_| BridgeError::Internal)
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = (fd, options);
+        Err(BridgeError::Internal)
+    }
+}
+
+#[derive(uniffi::Record, Debug, PartialEq)]
+pub struct TrafficSample {
+    pub proxy_tx: u64,
+    pub proxy_rx: u64,
+    pub direct_tx: u64,
+    pub direct_rx: u64,
+}
+
+#[derive(Default, uniffi::Object)]
+pub struct TrafficMeter {
+    counters: [std::sync::atomic::AtomicU64; 4],
+}
+
+#[uniffi::export]
+impl TrafficMeter {
+    #[uniffi::constructor]
+    pub fn new() -> std::sync::Arc<Self> {
+        std::sync::Arc::default()
+    }
+
+    // Xray reports one delta per outbound. Keep its distinction between direct
+    // and proxied payload; counting TUN packets again would include both twice.
+    pub fn ingest(&self, payload: String) {
+        use std::sync::atomic::Ordering::Relaxed;
+        for item in payload.split(';') {
+            let Some((head, value)) = item.rsplit_once(',') else {
+                continue;
+            };
+            let Some((tag, direction)) = head.rsplit_once(',') else {
+                continue;
+            };
+            if tag == "block" || tag.is_empty() {
+                continue;
+            }
+            let Ok(bytes) = value.parse::<u64>() else {
+                continue;
+            };
+            let channel = match direction {
+                "uplink" => 0,
+                "downlink" => 1,
+                _ => continue,
+            };
+            let index = if tag == "direct" {
+                2 + channel
+            } else {
+                channel
+            };
+            let _ = self.counters[index].try_update(Relaxed, Relaxed, |n| {
+                Some(n.saturating_add(bytes).min(i64::MAX as u64))
+            });
+        }
+    }
+
+    pub fn drain(&self) -> TrafficSample {
+        let [proxy_tx, proxy_rx, direct_tx, direct_rx] = self
+            .counters
+            .each_ref()
+            .map(|n| n.swap(0, std::sync::atomic::Ordering::Relaxed));
+        TrafficSample {
+            proxy_tx,
+            proxy_rx,
+            direct_tx,
+            direct_rx,
+        }
+    }
+}
+
 #[uniffi::export]
 pub async fn probe_outbound(config: String, url: String) -> Result<Option<u64>, BridgeError> {
     let runtime = RUNTIME
@@ -242,6 +359,26 @@ impl Drop for CancelOnDrop {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn concurrent_traffic_is_drained_once() {
+        let meter = TrafficMeter::new();
+        std::thread::scope(|scope| {
+            for _ in 0..8 {
+                scope.spawn(||meter.ingest("direct,uplink,5;custom,tag,downlink,9;block,uplink,123;invalid;proxy,uplink,-1;".to_string()));
+            }
+        });
+        assert_eq!(
+            meter.drain(),
+            TrafficSample {
+                proxy_tx: 0,
+                proxy_rx: 72,
+                direct_tx: 40,
+                direct_rx: 0
+            }
+        );
+        assert_eq!(meter.drain().direct_tx, 0);
+    }
 
     #[test]
     fn bridge_serializes_protocol_and_endpoint() {

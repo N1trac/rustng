@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Process
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.dto.CoreConfigContext
+import com.v2ray.ang.dto.OutboundTrafficStat
 import com.v2ray.ang.dto.V2rayConfig
 import com.v2ray.ang.dto.VmessQRCode
 import com.v2ray.ang.dto.entities.ProfileItem
@@ -15,6 +16,9 @@ import com.v2ray.ang.fmt.VmessFmt
 import com.v2ray.ang.rustcore.BridgeException
 import com.v2ray.ang.rustcore.ProbeResult
 import com.v2ray.ang.rustcore.ProbeTarget
+import com.v2ray.ang.rustcore.TrafficMeter
+import com.v2ray.ang.rustcore.TunnelOptions
+import com.v2ray.ang.rustcore.runTunnel
 import com.v2ray.ang.rustcore.compileRoutingRules
 import com.v2ray.ang.rustcore.decodeSubscription
 import com.v2ray.ang.rustcore.fetchExitInfo
@@ -31,6 +35,37 @@ import java.io.File
 
 internal object RustBackend : FmtBase() {
     val available by lazy { Process.is64Bit() }
+
+    private val meter by lazy { TrafficMeter() }
+
+    fun traffic(payload: String): List<OutboundTrafficStat>? {
+        if (!available) return null
+        return try {
+            meter.ingest(payload)
+            val sample = meter.drain()
+            listOf(
+                OutboundTrafficStat(AppConfig.TAG_PROXY, AppConfig.UPLINK, sample.proxyTx.toLong()),
+                OutboundTrafficStat(AppConfig.TAG_PROXY, AppConfig.DOWNLINK, sample.proxyRx.toLong()),
+                OutboundTrafficStat(AppConfig.TAG_DIRECT, AppConfig.UPLINK, sample.directTx.toLong()),
+                OutboundTrafficStat(AppConfig.TAG_DIRECT, AppConfig.DOWNLINK, sample.directRx.toLong())
+            )
+        } catch (error: LinkageError) {
+            LogUtil.w(AppConfig.TAG, "Rust traffic meter unavailable", error)
+            null
+        }
+    }
+
+    suspend fun serveTun(fd: Int) {
+        val port = SettingsManager.getSocksPort()
+        val mtu = SettingsManager.getVpnMtu()
+        require(port in 1..65535 && mtu in 576..65535)
+        val limits = MmkvManager.decodeSettingsString(AppConfig.PREF_HEV_TUNNEL_RW_TIMEOUT)
+            .orEmpty().split(',').map { it.trim().toUIntOrNull()?.takeIf { seconds -> seconds > 0u } }
+        runTunnel(fd, TunnelOptions(
+            port.toUShort(), mtu.toUShort(), SettingsManager.getSocksUsername(), SettingsManager.getSocksPassword(),
+            limits.getOrNull(0) ?: 300u, limits.getOrNull(1) ?: 60u
+        ))
+    }
 
     private val geoFiles = listOf(AppConfig.GEOIP_DAT, AppConfig.GEOIP_ONLY_CN_PRIVATE_DAT, AppConfig.GEOSITE_DAT)
 

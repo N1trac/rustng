@@ -5,6 +5,7 @@ import com.v2ray.ang.dto.V2rayConfig
 import com.v2ray.ang.dto.entities.RulesetItem
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.rustcore.compileRoutingRules
+import com.v2ray.ang.rustcore.TrafficMeter
 import com.v2ray.ang.rustcore.decodeSubscription
 import com.v2ray.ang.rustcore.evaluateRoute
 import com.v2ray.ang.rustcore.missingGeoTags
@@ -135,6 +136,18 @@ class RustBackendTest {
         assertEquals("aes-256-gcm", ss.method)
         assertEquals("x", ss.password)
         assertNull(parse("ss://aes-256-gcm:x@example.org:8388/?plugin=obfs-local"))
+    }
+
+    @Test
+    fun notificationCountersSeparateDirectAndProxyTraffic() {
+        TrafficMeter().use { meter ->
+            meter.ingest("direct,uplink,50;proxy,downlink,100;group,downlink,20;block,downlink,80;")
+            val sample = meter.drain()
+            assertEquals(50L, sample.directTx.toLong())
+            assertEquals(120L, sample.proxyRx.toLong())
+            assertEquals(0L, sample.proxyTx.toLong())
+            assertEquals(0L, meter.drain().proxyRx.toLong())
+        }
     }
 
     @Test

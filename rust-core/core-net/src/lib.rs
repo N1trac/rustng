@@ -1,5 +1,6 @@
 pub mod endpoint;
 pub mod outbound;
+pub mod tun;
 
 use std::{sync::Arc, time::Duration};
 use tokio::{
