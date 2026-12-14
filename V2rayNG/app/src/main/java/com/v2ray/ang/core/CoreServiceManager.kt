@@ -67,17 +67,7 @@ internal fun profileChange(
 
 object CoreServiceManager {
 
-    private val xray = lazy {
-        val service = getService() ?: error("No service for Xray initialization")
-        CoreNativeManager.initCoreEnv(service)
-        CoreNativeManager.newCoreController(CoreCallback()).also { controller ->
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                processFinder = XrayProcessFinder(service)
-                controller.registerProcessFinder(processFinder)
-            }
-        }
-    }
-    private val coreController: CoreController by xray
+    private val coreController: CoreController = CoreNativeManager.newCoreController(CoreCallback())
     private val mMsgReceive = ReceiveMessageHandler()
     private var currentConfig: ProfileItem? = null
     private var processFinder: XrayProcessFinder? = null
@@ -93,27 +83,21 @@ object CoreServiceManager {
     @Volatile private var currentVpnInterface: ParcelFileDescriptor? = null
 
     var serviceControl: SoftReference<ServiceControl>? = null
+        set(value) {
+            field = value
+            val service = value?.get()?.getService()
+            CoreNativeManager.initCoreEnv(service)
+            if (service != null && processFinder == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                processFinder = XrayProcessFinder(service)
+                coreController.registerProcessFinder(processFinder)
+            }
+        }
 
     /**
      * Checks if the V2Ray service is running.
      * @return True if the service is running, false otherwise.
      */
-    fun isRunning() = RustBackend.proxyRunning || (xray.isInitialized() && coreController.isRunning)
-
-    private fun startEngine(content: String, tunFd: Int, allowRust: Boolean) {
-        if (BuildConfig.RUST_TUN && allowRust && tunFd == 0 && RustBackend.startProxy(content)) {
-            LogUtil.i(AppConfig.TAG, "VPN: started Rust proxy core")
-            return
-        }
-        coreController.startLoop(content, tunFd)
-    }
-
-    private fun stopEngine() {
-        if (!RustBackend.stopProxy() && xray.isInitialized()) coreController.stopLoop()
-    }
-
-    private suspend fun measureDelay(url: String): Long =
-        RustBackend.proxyDelay(url) ?: if (xray.isInitialized()) coreController.measureDelay(url) else -1L
+    fun isRunning() = coreController.isRunning
 
     /**
      * Gets the name of the currently running server.
@@ -188,10 +172,9 @@ object CoreServiceManager {
 
         NotificationManager.showNotification(currentConfig)
         if (dialerAddr.isNotNullEmpty()) {
-            CoreNativeManager.initCoreEnv(service)
             CoreNativeManager.reconcileBrowserDialer(dialerAddr)
         }
-        startEngine(result.content, tunFd, vpnInterface != null && dialerMode == null)
+        coreController.startLoop(result.content, tunFd)
 
         if (!isRunning()) {
             error("Core failed to start")
@@ -238,7 +221,7 @@ object CoreServiceManager {
         if (isRunning()) {
             CoroutineScope(Dispatchers.IO).launch {
                 try {
-                    stopEngine()
+                    coreController.stopLoop()
                 } catch (e: Exception) {
                     LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to stop V2Ray loop", e)
                 }
@@ -246,7 +229,7 @@ object CoreServiceManager {
         }
 
         // Close existing browser dialer
-        if (xray.isInitialized()) CoreNativeManager.reconcileBrowserDialer("")
+        CoreNativeManager.reconcileBrowserDialer("")
         if (browserDialer != null) {
             browserDialer!!.stop()
             browserDialer = null
@@ -303,7 +286,7 @@ object CoreServiceManager {
             connectionTestScope.coroutineContext.cancelChildren()
             LogUtil.i(AppConfig.TAG, "StartCore-Manager: Core reload start...")
 
-            stopEngine()
+            coreController.stopLoop()
             launchCore(service, tunFd, isReload = true)
 
             LogUtil.i(AppConfig.TAG, "StartCore-Manager: Core reload finished")
@@ -337,11 +320,11 @@ object CoreServiceManager {
         return try {
             connectionTestScope.coroutineContext.cancelChildren()
             if (!current()) return true
-            stopEngine()
+            coreController.stopLoop()
             if (!current()) return true
-            startEngine(prepared.content, 0, allowRust = true)
+            coreController.startLoop(prepared.content, 0)
             if (!current()) {
-                stopEngine()
+                coreController.stopLoop()
                 return true
             }
             if (!isRunning() || !RustBackend.changeTunnelPort(SettingsManager.getSocksPort())) return false
@@ -367,8 +350,6 @@ object CoreServiceManager {
         // The stats manager is gone once the core stops, querying it then reaches into freed state.
         if (!isRunning()) return emptyList()
 
-        RustBackend.proxyTraffic()?.let { return it }
-        if (!xray.isInitialized()) return emptyList()
         val payload = coreController.queryAllOutboundTrafficStats()
         RustBackend.traffic(payload.orEmpty())?.let { return it }
 
@@ -412,7 +393,7 @@ object CoreServiceManager {
             var errorStr = ""
 
             try {
-                time = measureDelay(SettingsManager.getDelayTestUrl())
+                time = coreController.measureDelay(SettingsManager.getDelayTestUrl())
             } catch (e: Exception) {
                 LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to measure delay", e)
                 errorStr = e.message?.substringAfter("\":").orEmpty()
@@ -420,7 +401,7 @@ object CoreServiceManager {
             if (time == -1L) {
                 ensureActive()
                 try {
-                    time = measureDelay(SettingsManager.getDelayTestUrl(true))
+                    time = coreController.measureDelay(SettingsManager.getDelayTestUrl(true))
                 } catch (e: Exception) {
                     LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to measure delay", e)
                     errorStr = e.message?.substringAfter("\":").orEmpty()

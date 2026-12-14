@@ -13,11 +13,6 @@ import com.v2ray.ang.dto.entities.RulesetItem
 // Keep the original Android-only build usable without a Rust toolchain.
 internal object RustBackend {
     val available = false
-    val proxyRunning = false
-    fun startProxy(config: String) = false
-    fun stopProxy() = false
-    fun proxyTraffic(): List<OutboundTrafficStat>? = null
-    suspend fun proxyDelay(url: String): Long? = null
     fun downloadSubscription(
         request: UrlContentRequest, agent: String, headers: Map<String, String>,
         onHeaders: ((Headers) -> Unit)?

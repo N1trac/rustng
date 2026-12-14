@@ -9,9 +9,6 @@ import com.v2ray.ang.rustcore.TrafficMeter
 import com.v2ray.ang.rustcore.TunnelControl
 import com.v2ray.ang.rustcore.decodeSubscription
 import com.v2ray.ang.rustcore.fetchSubscription
-import com.v2ray.ang.rustcore.startProxyCore
-import java.net.Socket
-import org.junit.jupiter.api.Assertions.assertNotNull
 import com.v2ray.ang.rustcore.evaluateRoute
 import com.v2ray.ang.rustcore.missingGeoTags
 import com.v2ray.ang.rustcore.prepareGeoIndex
@@ -32,32 +29,6 @@ import java.net.ServerSocket
 import java.util.Base64
 
 class RustBackendTest {
-    @Test
-    fun nativeCoreOwnsListenerAndReleasesItOnShutdown() {
-        val local = InetAddress.getByName("127.0.0.1")
-        val port = ServerSocket(0, 1, local).use { it.localPort }
-        val config = """
-            {"inbounds":[{"listen":"127.0.0.1","protocol":"socks","port":$port,"settings":{"udp":true}}],
-             "outbounds":[{"tag":"proxy","protocol":"trojan","settings":{"address":"proxy.invalid","port":443,"password":"test"},
-              "streamSettings":{"network":"tcp","security":"tls","tlsSettings":{}}}]}
-        """.trimIndent()
-        assertNull(startProxyCore(config.replace("127.0.0.1", "0.0.0.0")))
-        repeat(2) {
-            val core = startProxyCore(config)
-            assertNotNull(core)
-            requireNotNull(core).use {
-                Socket(local, port).use { socket ->
-                    socket.soTimeout = 2000
-                    socket.getOutputStream().write(byteArrayOf(5, 1, 0))
-                    assertEquals(5, socket.getInputStream().read())
-                    assertEquals(0, socket.getInputStream().read())
-                    assertEquals(0L, core.sample().proxyTx.toLong())
-                    assertTrue(core.shutdown())
-                }
-            }
-        }
-    }
-
     @Test
     fun subscriptionTokenStaysOutOfProxyHandshake() = runBlocking {
         ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { listener ->
