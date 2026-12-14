@@ -1,0 +1,7 @@
+[workspace]
+members = ["core-parser", "core-router", "core-net", "ffi-bridge"]
+resolver = "2"
+
+[workspace.package]
+edition = "2024"
+license = "GPL-3.0-only"

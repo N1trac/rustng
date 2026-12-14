@@ -1,0 +1,3 @@
+[bindings.kotlin]
+package_name = "com.v2ray.ang.rustcore"
+cdylib_name = "ffi_bridge"

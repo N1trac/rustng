@@ -5,6 +5,11 @@ plugins {
     id("com.jaredsburrows.license")
 }
 
+val enableRustCore = providers.gradleProperty("enableRustCore").map(String::toBoolean).orElse(false)
+val rustWorkspace = rootProject.layout.projectDirectory.dir("../rust-core")
+val rustJniDir = layout.buildDirectory.dir("generated/rust/jniLibs")
+val rustKotlinDir = layout.buildDirectory.dir("generated/rust/kotlin")
+
 android {
     namespace = "com.v2ray.ang"
     compileSdk = 37
@@ -64,6 +69,10 @@ android {
     sourceSets {
         getByName("main") {
             jniLibs.srcDirs("libs")
+            if (enableRustCore.get()) {
+                jniLibs.srcDir(rustJniDir.get().asFile)
+                java.srcDir(rustKotlinDir.get().asFile)
+            }
         }
     }
 
@@ -161,6 +170,38 @@ android {
         }
     }
 
+}
+
+if (enableRustCore.get()) {
+    val rustInputs = fileTree(rustWorkspace) {
+        include("Cargo.toml", "Cargo.lock", "*/Cargo.toml", "*/uniffi.toml", "*/src/**/*.rs")
+    }
+    val buildRustCore = tasks.register<Exec>("buildRustCore") {
+        workingDir(rustWorkspace.asFile)
+        inputs.files(rustInputs).withPathSensitivity(PathSensitivity.RELATIVE)
+        outputs.dir(rustJniDir)
+        commandLine(
+            "cargo", "ndk", "-t", "arm64-v8a", "-t", "x86_64", "--platform", "24",
+            "-o", rustJniDir.get().asFile.absolutePath,
+            "build", "--release", "--locked", "-p", "ffi-bridge",
+        )
+    }
+    val generateRustBindings = tasks.register<Exec>("generateRustBindings") {
+        dependsOn(buildRustCore)
+        workingDir(rustWorkspace.asFile)
+        inputs.files(rustInputs).withPathSensitivity(PathSensitivity.RELATIVE)
+        val library = rustJniDir.map { it.file("arm64-v8a/libffi_bridge.so") }
+        inputs.file(library)
+        outputs.dir(rustKotlinDir)
+        commandLine(
+            "cargo", "run", "--release", "--locked", "-p", "ffi-bridge",
+            "--features", "bindgen", "--bin", "uniffi-bindgen", "--",
+            "generate", "--library", library.get().asFile.absolutePath, "--language", "kotlin",
+            "--out-dir", rustKotlinDir.get().asFile.absolutePath,
+        )
+    }
+    tasks.named("preBuild") { dependsOn(generateRustBindings) }
+    dependencies.add("implementation", "net.java.dev.jna:jna:5.18.1@aar")
 }
 
 dependencies {
