@@ -1,5 +1,6 @@
 pub mod endpoint;
 pub mod outbound;
+pub mod proxy;
 pub mod subscription;
 pub mod tun;
 

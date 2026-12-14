@@ -6,6 +6,8 @@ import com.v2ray.ang.AppConfig
 import com.v2ray.ang.dto.CoreConfigContext
 import com.v2ray.ang.dto.UrlContentRequest
 import com.v2ray.ang.rustcore.fetchSubscription
+import com.v2ray.ang.rustcore.ProxyCore
+import com.v2ray.ang.rustcore.startProxyCore
 import okhttp3.Headers
 import java.io.IOException
 import com.v2ray.ang.dto.OutboundTrafficStat
@@ -63,6 +65,47 @@ internal object RustBackend : FmtBase() {
     }
 
     private val meter by lazy { TrafficMeter() }
+
+    private class Session(val core: ProxyCore, val config: String)
+    @Volatile private var session: Session? = null
+    val proxyRunning: Boolean get() = session != null
+
+    @Synchronized
+    fun startProxy(config: String): Boolean {
+        if (!available || session != null) return false
+        return try {
+            val core = startProxyCore(config) ?: return false
+            session = Session(core, config)
+            true
+        } catch (error: LinkageError) {
+            LogUtil.w(AppConfig.TAG, "Rust proxy unavailable", error)
+            false
+        }
+    }
+
+    @Synchronized
+    fun stopProxy(): Boolean {
+        val active = session ?: return false
+        session = null
+        active.core.use {
+            check(it.shutdown()) { "Rust proxy shutdown timed out" }
+        }
+        return true
+    }
+
+    @Synchronized
+    fun proxyTraffic(): List<OutboundTrafficStat>? {
+        val sample = session?.core?.sample() ?: return null
+        return listOf(
+            OutboundTrafficStat(AppConfig.TAG_PROXY, AppConfig.UPLINK, sample.proxyTx.toLong()),
+            OutboundTrafficStat(AppConfig.TAG_PROXY, AppConfig.DOWNLINK, sample.proxyRx.toLong())
+        )
+    }
+
+    suspend fun proxyDelay(url: String): Long? {
+        val active = session ?: return null
+        return outboundDelay(active.config, url) ?: -1L
+    }
 
     fun traffic(payload: String): List<OutboundTrafficStat>? {
         if (!available) return null

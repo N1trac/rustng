@@ -1,4 +1,4 @@
-//! TCP over authenticated TLS for simple Android speed-test outbounds.
+//! VLESS and Trojan over authenticated TLS.
 use reqwest::Url;
 use serde_json::Value;
 use sha2::{Digest, Sha224};
@@ -33,7 +33,7 @@ pub struct Outbound {
     auth: Auth,
 }
 
-fn only(value: &Value, fields: &[&str]) -> bool {
+pub(crate) fn only(value: &Value, fields: &[&str]) -> bool {
     value.as_object().is_some_and(|obj| {
         obj.iter()
             .all(|(field, v)| v.is_null() || fields.contains(&field.as_str()))
@@ -45,10 +45,45 @@ impl Outbound {
     pub fn from_config(json: &str) -> Option<Self> {
         let cfg: Value = serde_json::from_str(json).ok()?;
         let out = cfg.get("outbounds")?.as_array()?.first()?;
-        if out["tag"] != "proxy" || !only(out, &["tag", "protocol", "settings", "streamSettings"]) {
+        if out["tag"] != "proxy"
+            || !only(
+                out,
+                &["tag", "protocol", "settings", "streamSettings", "mux"],
+            )
+            || !(out["mux"].is_null() || out["mux"]["enabled"] == false)
+        {
             return None;
         }
-        let settings = &out["settings"];
+        let raw = &out["settings"];
+        // Legacy Xray profiles use a list of endpoints. Never silently pick
+        // the first user or destination of a multi-endpoint configuration.
+        let normalized;
+        let settings = if out["protocol"] == "vless" && only(raw, &["vnext"]) {
+            let [peer] = raw["vnext"].as_array()?.as_slice() else {
+                return None;
+            };
+            if !only(peer, &["address", "port", "users"]) {
+                return None;
+            }
+            let [user] = peer["users"].as_array()?.as_slice() else {
+                return None;
+            };
+            if !only(user, &["id", "level", "encryption", "flow"]) {
+                return None;
+            }
+            let mut merged = user.clone();
+            merged["address"] = peer["address"].clone();
+            merged["port"] = peer["port"].clone();
+            normalized = merged;
+            &normalized
+        } else if out["protocol"] == "trojan" && only(raw, &["servers"]) {
+            let [peer] = raw["servers"].as_array()?.as_slice() else {
+                return None;
+            };
+            peer
+        } else {
+            raw
+        };
         let stream = &out["streamSettings"];
         let tls = &stream["tlsSettings"];
         if !only(
@@ -69,7 +104,7 @@ impl Outbound {
         {
             return None;
         }
-        if !matches!(settings["flow"].as_str(), None | Some("")) {
+        if !(settings["flow"].is_null() || settings["flow"] == "") {
             return None;
         }
         let host = settings["address"].as_str()?.to_owned();
@@ -84,7 +119,7 @@ impl Outbound {
                 if only(
                     settings,
                     &["address", "port", "level", "id", "encryption", "flow"],
-                ) && matches!(settings["encryption"].as_str(), Some("none") | None) =>
+                ) && (settings["encryption"].is_null() || settings["encryption"] == "none") =>
             {
                 Auth::Vless(Uuid::parse_str(settings["id"].as_str()?).ok()?)
             }
@@ -105,19 +140,19 @@ impl Outbound {
         })
     }
 
-    fn header(&self, host: &str, port: u16) -> io::Result<Vec<u8>> {
+    fn header(&self, host: &str, port: u16, udp: bool) -> io::Result<Vec<u8>> {
         let mut frame = Vec::new();
         let vless = matches!(self.auth, Auth::Vless(_));
         match &self.auth {
             Auth::Vless(id) => {
                 frame.push(0);
                 frame.extend(id.as_bytes());
-                frame.extend([0, 1]);
+                frame.extend([0, if udp { 2 } else { 1 }]);
                 frame.extend(port.to_be_bytes());
             }
             Auth::Trojan(hash) => {
                 frame.extend(hash.as_bytes());
-                frame.extend(b"\r\n\x01");
+                frame.extend([13, 10, if udp { 3 } else { 1 }]);
             }
         }
         match host.parse::<IpAddr>() {
@@ -142,13 +177,18 @@ impl Outbound {
         Ok(frame)
     }
 
-    async fn connect(
+    pub(crate) fn is_vless(&self) -> bool {
+        matches!(self.auth, Auth::Vless(_))
+    }
+
+    pub(crate) async fn connect(
         &self,
         host: &str,
         port: u16,
         tls: &TlsConnector,
+        udp: bool,
     ) -> io::Result<impl AsyncRead + AsyncWrite + Unpin + use<>> {
-        let header = self.header(host, port)?;
+        let header = self.header(host, port, udp)?;
         let socket = TcpStream::connect((self.host.as_str(), self.port)).await?;
         socket.set_nodelay(true)?;
         let mut stream = tls.connect(self.name.clone(), socket).await?;
@@ -171,7 +211,7 @@ impl Outbound {
         let name =
             ServerName::try_from(host.to_string()).map_err(|_| io::ErrorKind::InvalidInput)?;
         let start = Instant::now();
-        let tunnel = self.connect(host, 443, tls).await?;
+        let tunnel = self.connect(host, 443, tls, false).await?;
         let mut https = tls.connect(name, tunnel).await?;
         let request = format!(
             "GET {} HTTP/1.1\r\nHost: {}\r\nConnection: close\r\n\r\n",
@@ -277,7 +317,7 @@ pub async fn measure(json: &str, url: &str) -> Option<u64> {
         .ok()
 }
 
-fn connector(roots: RootCertStore) -> Option<TlsConnector> {
+pub(crate) fn connector(roots: RootCertStore) -> Option<TlsConnector> {
     #[allow(deprecated)]
     let provider = tokio_rustls::rustls::crypto::ring::default_provider();
     let config = ClientConfig::builder_with_provider(Arc::new(provider))

@@ -133,6 +133,58 @@ pub enum ProbeResult {
 
 static RUNTIME: OnceLock<Result<Runtime, std::io::Error>> = OnceLock::new();
 
+#[derive(uniffi::Object)]
+pub struct ProxyCore {
+    meter: std::sync::Arc<core_net::proxy::Meter>,
+    stop: std::sync::Mutex<Option<tokio::sync::oneshot::Sender<()>>>,
+    finished: std::sync::Mutex<std::sync::mpsc::Receiver<()>>,
+}
+
+#[uniffi::export]
+pub fn start_proxy_core(config: String) -> Option<std::sync::Arc<ProxyCore>> {
+    let runtime = RUNTIME.get_or_init(Runtime::new).as_ref().ok()?;
+    let _guard = runtime.enter();
+    let meter = std::sync::Arc::new(core_net::proxy::Meter::default());
+    let server = core_net::proxy::Server::bind(&config, meter.clone())?;
+    let (stop, rx) = tokio::sync::oneshot::channel();
+    let (done, finished) = std::sync::mpsc::channel();
+    runtime.spawn(async move {
+        server.run(rx).await;
+        let _ = done.send(());
+    });
+    Some(std::sync::Arc::new(ProxyCore {
+        meter,
+        stop: std::sync::Mutex::new(Some(stop)),
+        finished: std::sync::Mutex::new(finished),
+    }))
+}
+
+#[uniffi::export]
+impl ProxyCore {
+    pub fn shutdown(&self) -> bool {
+        if let Some(tx) = self.stop.lock().unwrap().take() {
+            let _ = tx.send(());
+            return self
+                .finished
+                .lock()
+                .unwrap()
+                .recv_timeout(Duration::from_secs(2))
+                .is_ok();
+        }
+        true
+    }
+
+    pub fn sample(&self) -> TrafficSample {
+        use std::sync::atomic::Ordering::Relaxed;
+        TrafficSample {
+            proxy_tx: self.meter.tx.swap(0, Relaxed),
+            proxy_rx: self.meter.rx.swap(0, Relaxed),
+            direct_tx: 0,
+            direct_rx: 0,
+        }
+    }
+}
+
 #[derive(uniffi::Record)]
 pub struct SubscriptionResponse {
     pub body: String,
