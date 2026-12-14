@@ -352,6 +352,39 @@ mod tests {
                 dst.metadata().unwrap().len()
             );
             assert_eq!(index.lookup(tag, value, ip), Some(true));
+            use crate::matcher::{Databases, Decision, Router, Target};
+            let (rules, target, db) = if ip {
+                (
+                    r#"[{"ip":["geoip:private"],"outboundTag":"direct"}]"#,
+                    Target {
+                        ip: Some(value.parse().unwrap()),
+                        ..Default::default()
+                    },
+                    Databases {
+                        private: Some(&index),
+                        ..Default::default()
+                    },
+                )
+            } else {
+                (
+                    r#"[{"domain":["geosite:google"],"outboundTag":"direct"}]"#,
+                    Target {
+                        domain: Some(value.into()),
+                        ..Default::default()
+                    },
+                    Databases {
+                        site: Some(&index),
+                        ..Default::default()
+                    },
+                )
+            };
+            assert_eq!(
+                Router::parse(rules).unwrap().decide(&target, &db),
+                Decision::Matched {
+                    index: 0,
+                    outbound: "direct"
+                }
+            );
         }
     }
 }

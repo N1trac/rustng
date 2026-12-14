@@ -6,6 +6,7 @@ license.workspace = true
 
 [dependencies]
 fst = "0.4"
+ipnet = "2"
 memmap2 = "0.9"
 prost = "0.14"
 serde = { version = "1", features = ["derive"] }

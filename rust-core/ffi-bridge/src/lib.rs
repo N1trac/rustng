@@ -3,6 +3,40 @@ use tokio::runtime::Runtime;
 
 uniffi::setup_scaffolding!();
 
+/// Evaluate an Android rule snapshot without DNS, network requests or profile writes.
+#[uniffi::export]
+pub fn evaluate_route(
+    rules: String,
+    target: String,
+    assets: String,
+    cache: String,
+) -> Result<String, BridgeError> {
+    use core_router::matcher::{Databases, Router};
+    use std::path::Path;
+    let router = Router::parse(&rules).map_err(|_| BridgeError::InvalidRoute)?;
+    let target = serde_json::from_str(&target).map_err(|_| BridgeError::InvalidRoute)?;
+    let open = |name: &str, ip: bool| {
+        if assets.is_empty() || cache.is_empty() {
+            return None;
+        }
+        core_router::geo::GeoIndex::open(
+            &Path::new(&assets).join(name),
+            &Path::new(&cache).join(format!("{name}.fst")),
+            ip,
+        )
+        .ok()
+    };
+    let site = open("geosite.dat", false);
+    let ip = open("geoip.dat", true);
+    let private = open("geoip-only-cn-private.dat", true);
+    let db = Databases {
+        site: site.as_ref(),
+        ip: ip.as_ref(),
+        private: private.as_ref(),
+    };
+    serde_json::to_string(&router.decide(&target, &db)).map_err(|_| BridgeError::Internal)
+}
+
 #[uniffi::export]
 pub fn prepare_geo_index(source: String, cache: String, ip: bool) -> bool {
     core_router::geo::GeoIndex::prepare(source.as_ref(), cache.as_ref(), ip).is_ok()
@@ -22,7 +56,7 @@ pub fn missing_geo_tags(
 
 #[uniffi::export]
 pub fn compile_routing_rules(json: String, geo_file: String) -> Result<String, BridgeError> {
-    core_router::compile_rules(&json, &geo_file).map_err(|_| BridgeError::InvalidLink)
+    core_router::compile_rules(&json, &geo_file).map_err(|_| BridgeError::InvalidRoute)
 }
 
 #[uniffi::export]
@@ -44,6 +78,7 @@ pub fn plan_dns(
 
 #[derive(Debug, uniffi::Error)]
 pub enum BridgeError {
+    InvalidRoute,
     UnsupportedScheme,
     InvalidLink,
     Internal,
@@ -52,6 +87,7 @@ pub enum BridgeError {
 impl std::fmt::Display for BridgeError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
+            Self::InvalidRoute => "Invalid routing rule or destination",
             Self::UnsupportedScheme => "Unsupported profile scheme",
             Self::InvalidLink => "Invalid profile link",
             Self::Internal => "Rust core failed",

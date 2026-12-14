@@ -1,10 +1,17 @@
 //! Compile ordered domain rules into Xray DNS routes.
 pub mod geo;
+pub mod matcher;
 use serde::{Deserialize, Serialize};
 
 #[derive(Deserialize, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct RoutingRule {
+    #[serde(rename = "id", skip_serializing)]
+    _id: Option<String>,
+    #[serde(rename = "remarks", skip_serializing)]
+    _remarks: Option<String>,
+    #[serde(rename = "locked", skip_serializing)]
+    _locked: Option<bool>,
     #[serde(skip_serializing)]
     enabled: Option<bool>,
     ip: Option<Vec<String>>,
@@ -20,6 +27,7 @@ struct RoutingRule {
 pub fn compile_rules(json: &str, geo_file: &str) -> serde_json::Result<String> {
     let mut rules: Vec<RoutingRule> = serde_json::from_str(json)?;
     rules.retain(|rule| rule.enabled.unwrap_or(true));
+    matcher::prune_shadowed(&mut rules);
     for rule in &mut rules {
         for ip in rule.ip.iter_mut().flatten() {
             if matches!(ip.as_str(), "geoip:cn" | "geoip:private") {

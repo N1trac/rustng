@@ -6,6 +6,7 @@ import com.v2ray.ang.dto.entities.RulesetItem
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.rustcore.compileRoutingRules
 import com.v2ray.ang.rustcore.decodeSubscription
+import com.v2ray.ang.rustcore.evaluateRoute
 import com.v2ray.ang.rustcore.missingGeoTags
 import com.v2ray.ang.rustcore.prepareGeoIndex
 import com.v2ray.ang.rustcore.parseProfile
@@ -32,16 +33,41 @@ class RustBackendTest {
     }
 
     @Test
+    fun preservesFirstMatchAcrossAndroidCompilation() {
+        val items = listOf(
+            RulesetItem(id = "a", domain = listOf("domain:example.org"), outboundTag = "direct"),
+            RulesetItem(id = "b", domain = listOf("full:mail.example.org"), outboundTag = "block"),
+            RulesetItem(id = "c", domain = listOf("full:other.net"), outboundTag = "proxy")
+        )
+        val original = JsonUtil.toJson(items)
+        val compiled = compileRoutingRules(original, "regions.dat")
+        val rules = requireNotNull(JsonUtil.fromJson(compiled, Array<V2rayConfig.RoutingBean.RulesBean>::class.java))
+        assertEquals(listOf("direct", "proxy"), rules.map { it.outboundTag })
+        val target = """{"domain":"mail.example.org","port":443}"""
+        val decision = evaluateRoute(original, target, "", "")
+        assertTrue(decision.contains("direct"))
+        assertEquals(decision, evaluateRoute(compiled, target, "", ""))
+        assertTrue(evaluateRoute(original, """{"domain":"unknown.net"}""", "", "").contains("no_match"))
+    }
+
+    @Test
     fun opensOnlyCurrentGeoSnapshots(@TempDir dir: File) {
         val source = File(dir, "geoip.dat")
-        val cache = File(dir, "geo/geoip.fst").path
+        val cache = File(dir, "geo/${source.name}.fst").path
         val tags = listOf("ru", "absent")
         // GeoIPList with a single RU group and 10.0.0.0/8.
         source.writeBytes(byteArrayOf(10, 14, 10, 2, 82, 85, 18, 8, 10, 4, 10, 0, 0, 0, 16, 8))
         assertNull(missingGeoTags(source.path, cache, true, tags))
         assertTrue(prepareGeoIndex(source.path, cache, true))
         assertEquals(listOf("absent"), missingGeoTags(source.path, cache, true, tags))
+        val rules = JsonUtil.toJson(listOf(
+            RulesetItem(ip = listOf("geoip:ru"), outboundTag = "direct"),
+            RulesetItem(network = "tcp", outboundTag = "proxy")
+        ))
+        fun decision() = evaluateRoute(rules, """{"ip":"10.1.1.1","network":"tcp"}""", dir.path, File(dir, "geo").path)
+        assertTrue(decision().contains("direct"))
         source.writeBytes(byteArrayOf(10, 14))
+        assertTrue(decision().contains("defer"))
         assertNull(missingGeoTags(source.path, cache, true, tags))
         assertTrue(!prepareGeoIndex(source.path, cache, true))
     }
