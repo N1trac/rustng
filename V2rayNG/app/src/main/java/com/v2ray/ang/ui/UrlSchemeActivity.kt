@@ -13,78 +13,50 @@ import com.v2ray.ang.handler.AngConfigManager
 import com.v2ray.ang.ui.base.BaseComponentActivity
 import com.v2ray.ang.ui.main.MainActivity
 import com.v2ray.ang.util.LogUtil
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.net.URLDecoder
 
 class UrlSchemeActivity : BaseComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        try {
-            intent.apply {
-                if (action == Intent.ACTION_SEND) {
-                    if ("text/plain" == type) {
-                        intent.getStringExtra(Intent.EXTRA_TEXT)?.let {
-                            parseUri(it, null)
-                        }
+        lifecycleScope.launch {
+            try {
+                val link = when (intent.action) {
+                    Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)
+                        ?.takeIf { intent.type == "text/plain" }
+                    Intent.ACTION_VIEW -> intent.data?.let { uri ->
+                        if (uri.host !in setOf("install-config", "install-sub")) return@let null
+                        val url = uri.getQueryParameter("url") ?: return@let null
+                        if ('#' !in url && !uri.encodedFragment.isNullOrEmpty()) {
+                            "$url#${uri.encodedFragment}"
+                        } else url
                     }
-                } else if (action == Intent.ACTION_VIEW) {
-                    when (data?.host) {
-                        "install-config" -> {
-                            val uri: Uri? = intent.data
-                            val shareUrl = uri?.getQueryParameter("url").orEmpty()
-                            parseUri(shareUrl, uri?.fragment)
-                        }
-
-                        "install-sub" -> {
-                            val uri: Uri? = intent.data
-                            val shareUrl = uri?.getQueryParameter("url").orEmpty()
-                            parseUri(shareUrl, uri?.fragment)
-                        }
-
-                        else -> {
-                            toastError(R.string.toast_failure)
-                        }
-                    }
+                    else -> null
                 }
+                if (link.isNullOrBlank()) {
+                    toastError(R.string.toast_failure)
+                } else {
+                    val (count, countSub) = withContext(Dispatchers.IO) {
+                        val input = if ("://" in link) link else Uri.decode(link)
+                        AngConfigManager.importBatchConfig(input, "", false)
+                    }
+                    toast(if (count + countSub > 0) R.string.import_subscription_success else R.string.import_subscription_failure)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                LogUtil.e(AppConfig.TAG, "URL import failed: ${error.javaClass.simpleName}")
+                toastError(R.string.toast_failure)
             }
-
-            startActivity(Intent(this, MainActivity::class.java))
+            startActivity(Intent(this@UrlSchemeActivity, MainActivity::class.java))
             finish()
-        } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "Error processing URL scheme", e)
         }
     }
 
     @Composable
     override fun ScreenContent() {
-    }
-
-    private fun parseUri(uriString: String?, fragment: String?) {
-        if (uriString.isNullOrEmpty()) {
-            return
-        }
-        LogUtil.i(AppConfig.TAG, uriString)
-
-        var decodedUrl = URLDecoder.decode(uriString, "UTF-8")
-        val uri = Uri.parse(decodedUrl)
-        if (uri != null) {
-            if (uri.fragment.isNullOrEmpty() && !fragment.isNullOrEmpty()) {
-                decodedUrl += "#${fragment}"
-            }
-            LogUtil.i(AppConfig.TAG, decodedUrl)
-            lifecycleScope.launch(Dispatchers.IO) {
-                val (count, countSub) = AngConfigManager.importBatchConfig(decodedUrl, "", false)
-                withContext(Dispatchers.Main) {
-                    if (count + countSub > 0) {
-                        toast(R.string.import_subscription_success)
-                    } else {
-                        toast(R.string.import_subscription_failure)
-                    }
-                }
-            }
-        }
     }
 }

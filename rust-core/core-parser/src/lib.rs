@@ -86,7 +86,14 @@ fn parse_uri(protocol: Protocol, payload: &str) -> Result<Profile, ParseError> {
         label: decode_percent(url.fragment().unwrap_or_default())?,
         credential,
         method,
-        options: url.query_pairs().into_owned().collect(),
+        // Share links use encodeURIComponent semantics, including literal '+' in keys and paths.
+        options: url
+            .query()
+            .unwrap_or_default()
+            .split('&')
+            .filter_map(|pair| pair.split_once('='))
+            .map(|(key, value)| Ok((decode_percent(key)?, decode_percent(value)?)))
+            .collect::<Result<_, ParseError>>()?,
         vmess: None,
     })
 }
@@ -223,6 +230,13 @@ mod tests {
             assert_eq!(p.port, 443);
             assert_eq!(p.vmess.unwrap()["net"], "ws");
         }
+    }
+
+    #[test]
+    fn query_keeps_literal_plus_and_base64_padding() {
+        let p = parse("vless://id@example.org:443?pbk=a+b==&path=%2Fa+b").unwrap();
+        assert_eq!(p.options[0].1, "a+b==");
+        assert_eq!(p.options[1].1, "/a+b");
     }
 
     #[test]

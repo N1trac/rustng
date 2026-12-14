@@ -8,6 +8,7 @@ import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.isComplexType
 import com.v2ray.ang.extension.isNotNullEmpty
 import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.handler.RustBackend
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.SpeedtestManager
 import kotlinx.coroutines.CancellationException
@@ -15,6 +16,8 @@ import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
@@ -57,6 +60,18 @@ class RealPingWorkerService(
     private val totalCount = AtomicInteger(0)
 
     fun start() {
+        if (onlyTcp && RustBackend.available) {
+            scope.launch {
+                try {
+                    runTcpBatches()
+                    ensureActive()
+                    onEvent(RealPingEvent.Finish("0"))
+                } finally {
+                    close()
+                }
+            }
+            return
+        }
         val jobs = guids.map { guid ->
             totalCount.incrementAndGet()
             scope.launch {
@@ -132,24 +147,46 @@ class RealPingWorkerService(
         }
     }
 
-    private fun startTcping(guid: String): Long {
-        val retFailure = -1L
+    private suspend fun runTcpBatches() {
+        val limit = (concurrency * 2).coerceAtMost(128)
+        var remaining = guids.size
+        for (batch in guids.chunked(limit)) {
+            currentCoroutineContext().ensureActive()
+            val endpoints = batch.map { tcpEndpoint(it) }
+            val valid = endpoints.filterNotNull()
+            val results = RustBackend.tcpBatch(valid) ?: valid.map { (host, port) ->
+                currentCoroutineContext().ensureActive()
+                SpeedtestManager.socketConnectTime(host, port, 1000)
+            }
+            val delays = results.iterator()
+            batch.forEachIndexed { index, guid ->
+                currentCoroutineContext().ensureActive()
+                val delay = if (endpoints[index] == null) -1L else delays.next()
+                onEvent(RealPingEvent.Result(guid, delay))
+            }
+            remaining -= batch.size
+            onEvent(RealPingEvent.Progress("${minOf(limit, remaining)} / $remaining"))
+        }
+    }
 
-        val config = MmkvManager.decodeServerConfig(guid) ?: return retFailure
+    private fun startTcping(guid: String): Long {
+        val (host, port) = tcpEndpoint(guid) ?: return -1L
+        return SpeedtestManager.socketConnectTime(host, port, 1000)
+    }
+
+    private fun tcpEndpoint(guid: String): Pair<String, Int>? {
+        val config = MmkvManager.decodeServerConfig(guid) ?: return null
+        val port = config.serverPort?.toIntOrNull() ?: return null
         if (!config.configType.isComplexType()
             && config.configType != EConfigType.HYSTERIA2
             && config.configType != EConfigType.WIREGUARD
             && config.alpn?.split(',')?.all { it.trim().startsWith("h3") } != true
             && config.server.isNotNullEmpty()
-            && config.serverPort?.toIntOrNull() != null
+            && port in 1..65535
         ) {
-            val url = config.server.orEmpty()
-            val port = config.serverPort.orEmpty().toInt()
-            val tcpTime = SpeedtestManager.socketConnectTime(url, port, 1000)
-
-            return tcpTime
+            return config.server.orEmpty() to port
         }
 
-        return retFailure
+        return null
     }
 }

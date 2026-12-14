@@ -412,7 +412,7 @@ object AngConfigManager {
                 return null
             }
 
-            val config = configFmtParsers.firstNotNullOfOrNull { (scheme, parser) ->
+            val config = RustBackend.parseLink(str) ?: configFmtParsers.firstNotNullOfOrNull { (scheme, parser) ->
                 if (str.startsWith(scheme)) parser(str) else null
             }
 

@@ -67,11 +67,17 @@ android {
     }
 
     sourceSets {
+        if (enableRustCore.get()) {
+            getByName("test").java.srcDir("src/rustTest/java")
+        }
         getByName("main") {
             jniLibs.srcDirs("libs")
             if (enableRustCore.get()) {
                 jniLibs.srcDir(rustJniDir.get().asFile)
                 java.srcDir(rustKotlinDir.get().asFile)
+                java.srcDir("src/rust/java")
+            } else {
+                java.srcDir("src/legacy/java")
             }
         }
     }
@@ -201,7 +207,20 @@ if (enableRustCore.get()) {
         )
     }
     tasks.named("preBuild") { dependsOn(generateRustBindings) }
+    val hostLibrary = rustWorkspace.file("target/debug/" + System.mapLibraryName("ffi_bridge"))
+    val buildRustTestLibrary = tasks.register<Exec>("buildRustTestLibrary") {
+        workingDir(rustWorkspace.asFile)
+        inputs.files(rustInputs).withPathSensitivity(PathSensitivity.RELATIVE)
+        outputs.file(hostLibrary)
+        commandLine("cargo", "build", "--locked", "-p", "ffi-bridge", "--lib")
+    }
+    tasks.withType<Test>().configureEach {
+        dependsOn(buildRustTestLibrary)
+        inputs.file(hostLibrary)
+        systemProperty("jna.library.path", hostLibrary.asFile.parent)
+    }
     dependencies.add("implementation", "net.java.dev.jna:jna:5.18.1@aar")
+    dependencies.add("testRuntimeOnly", "net.java.dev.jna:jna:5.18.1@jar")
 }
 
 dependencies {

@@ -25,8 +25,6 @@ object VmessFmt : FmtBase() {
             return parseVmessStd(str)
         }
 
-        val config = ProfileItem.create(EConfigType.VMESS)
-
         var result = str.replace(EConfigType.VMESS.protocolScheme, "")
         result = Utils.decode(result)
         if (TextUtils.isEmpty(result)) {
@@ -34,11 +32,16 @@ object VmessFmt : FmtBase() {
             return null
         }
         val vmessQRCode = JsonUtil.fromJson(result, VmessQRCode::class.java) ?: return null
+        return fromQrCode(vmessQRCode)
+    }
+
+    internal fun fromQrCode(vmessQRCode: VmessQRCode): ProfileItem? {
+        val config = ProfileItem.create(EConfigType.VMESS)
         // Although VmessQRCode fields are non null, looks like Gson may still create null fields
-        if (TextUtils.isEmpty(vmessQRCode.add)
-            || TextUtils.isEmpty(vmessQRCode.port)
-            || TextUtils.isEmpty(vmessQRCode.id)
-            || TextUtils.isEmpty(vmessQRCode.net)
+        if (vmessQRCode.add.isNullOrEmpty()
+            || vmessQRCode.port.isNullOrEmpty()
+            || vmessQRCode.id.isNullOrEmpty()
+            || vmessQRCode.net.isNullOrEmpty()
         ) {
             LogUtil.w(AppConfig.TAG, "Toast incorrect protocol")
             return null
@@ -49,7 +52,7 @@ object VmessFmt : FmtBase() {
         config.serverPort = vmessQRCode.port
         config.password = vmessQRCode.id
         config.method =
-            if (TextUtils.isEmpty(vmessQRCode.scy)) AppConfig.DEFAULT_SECURITY else vmessQRCode.scy
+            if (vmessQRCode.scy.isNullOrEmpty()) AppConfig.DEFAULT_SECURITY else vmessQRCode.scy
 
         config.network = vmessQRCode.net
         if (config.network.isNullOrEmpty()) {
