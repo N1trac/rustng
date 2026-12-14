@@ -4,6 +4,9 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 use url::{Host, Url};
 
+mod subscription;
+pub use subscription::decode_subscription;
+
 #[derive(Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Protocol {

@@ -1,7 +1,13 @@
 package com.v2ray.ang.handler
 
+import com.v2ray.ang.dto.CoreConfigContext
+import com.v2ray.ang.dto.V2rayConfig
+import com.v2ray.ang.dto.entities.RulesetItem
 import com.v2ray.ang.enums.EConfigType
+import com.v2ray.ang.rustcore.compileRoutingRules
+import com.v2ray.ang.rustcore.decodeSubscription
 import com.v2ray.ang.rustcore.parseProfile
+import com.v2ray.ang.util.JsonUtil
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -13,6 +19,47 @@ import java.util.Base64
 
 class RustBackendTest {
     private fun parse(link: String) = RustBackend.fromParsedJson(parseProfile(link))
+
+    @Test
+    fun importsWrappedYamlThroughBridge() {
+        val yaml = "links:\n  - 'trojan://p%40ss@example.org:443#A'"
+        val document = decodeSubscription(Base64.getEncoder().encodeToString(yaml.toByteArray()))
+        assertEquals("p@ss", parse(requireNotNull(document))?.password)
+    }
+
+    @Test
+    fun compilesEnabledAndroidRules() {
+        val items = listOf(
+            RulesetItem(enabled = false, outboundTag = "block"),
+            RulesetItem(ip = listOf("geoip:private", "geoip:ru"), domain = listOf("domain:example.org"),
+                process = listOf("org.example"), outboundTag = "direct")
+        )
+        val json = compileRoutingRules(JsonUtil.toJson(items), "regions.dat")
+        val rule = requireNotNull(JsonUtil.fromJson(json, Array<V2rayConfig.RoutingBean.RulesBean>::class.java)).single()
+        assertEquals("field", rule.type)
+        assertEquals("direct", rule.outboundTag)
+        assertEquals(listOf("ext:regions.dat:private", "geoip:ru"), rule.ip)
+        assertEquals(items.last().domain, rule.domain)
+        assertEquals(items.last().process, rule.process)
+    }
+
+    @Test
+    fun plansDnsInRuleOrder() {
+        val rules = listOf(
+            CoreConfigContext.RoutingDomainRule(listOf("domain:blocked.example"), "block"),
+            CoreConfigContext.RoutingDomainRule(listOf("geosite:category-ru", "geosite:spotify"), "direct"),
+            CoreConfigContext.RoutingDomainRule(listOf("domain:example.org"), "proxy")
+        )
+        val servers = requireNotNull(RustBackend.buildDnsServers(rules, listOf("https://dns.example/query"), listOf("1.1.1.1", "tls://dns.example")))
+        assertEquals(3, servers.size)
+        assertEquals("domestic-dns_1_0", servers[0].tag)
+        assertEquals(rules[1].domain, servers[0].domains)
+        assertNull(servers[0].finalQuery)
+        assertEquals(true, servers[1].finalQuery)
+        assertEquals(true, servers[1].skipFallback)
+        assertNull(servers[2].skipFallback)
+        assertEquals(rules[2].domain, servers[2].domains)
+    }
 
     @Test
     fun preservesRealityAndEncodedOptions() {

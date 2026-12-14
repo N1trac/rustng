@@ -183,13 +183,7 @@ object AngConfigManager {
      */
     fun importBatchConfig(server: String?, subid: String, append: Boolean): Pair<Int, Int> {
         return try {
-            var count = parseBatchConfig(Utils.decode(server), subid, append)
-            if (count <= 0) {
-                count = parseBatchConfig(server, subid, append)
-            }
-            if (count <= 0) {
-                count = parseCustomConfigServer(server, subid, append)
-            }
+            val count = parseConfigViaSub(server, subid, append)
 
             var countSub = parseBatchSubscription(server)
             if (countSub <= 0) {
@@ -484,7 +478,6 @@ object AngConfigManager {
                     return SubscriptionUpdateResult(failureCount = 1)
                 }
             }
-            LogUtil.i(AppConfig.TAG, url)
             val userAgent = it.subscription.userAgent
             val requestHeaders = it.subscription.requestHeaders
             val proxyUsername = SettingsManager.getSocksUsername()
@@ -603,6 +596,14 @@ object AngConfigManager {
      * @return The number of configurations parsed.
      */
     private fun parseConfigViaSub(server: String?, subid: String, append: Boolean): Int {
+        val document = server?.let(RustBackend::subscriptionDocument)
+        if (document != null) {
+            return if (document.startsWith('{') || document.startsWith('[')) {
+                parseCustomConfigServer(document, subid, append)
+            } else {
+                parseBatchConfig(document, subid, append)
+            }
+        }
         var count = parseBatchConfig(Utils.decode(server), subid, append)
         if (count <= 0) {
             count = parseBatchConfig(server, subid, append)

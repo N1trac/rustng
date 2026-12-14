@@ -15,6 +15,7 @@ import com.v2ray.ang.enums.CoreResolvedType
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.isNotNullEmpty
 import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.handler.RustBackend
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.util.HttpUtil
 import com.v2ray.ang.util.JsonUtil
@@ -1031,6 +1032,10 @@ object CoreConfigManager {
         remoteDns: List<String>,
         domesticDns: List<String>,
     ): MutableList<String> {
+        RustBackend.dnsServers(configContext.routingDomainRules, remoteDns, domesticDns)?.let { planned ->
+            servers.addAll(planned)
+            return planned.mapNotNullTo(mutableListOf()) { it.tag }
+        }
         val domesticDnsTags = mutableListOf<String>()
         configContext.routingDomainRules.forEachIndexed { ruleIndex, rule ->
             when (rule.outboundTag) {
@@ -1178,27 +1183,16 @@ object CoreConfigManager {
             MmkvManager.decodeSettingsString(AppConfig.PREF_ROUTING_DOMAIN_STRATEGY)
                 ?: "AsIs"
 
-        val rulesetItems = MmkvManager.decodeRoutingRulesets()
-        rulesetItems?.forEach { key ->
-            appendRoutingUserRule(configContext, key, v2rayConfig, policyGroupBalancerTags)
+        val items = MmkvManager.decodeRoutingRulesets() ?: return
+        val rules = RustBackend.routingRules(items) ?: items.mapNotNull(::legacyRoutingRule)
+        rules.forEach { rule ->
+            appendRoutingUserRule(configContext, rule, v2rayConfig, policyGroupBalancerTags)
         }
     }
 
-    /**
-     * Convert one rule item and append it to routing rules.
-     */
-    private fun appendRoutingUserRule(
-        configContext: CoreConfigContext,
-        item: RulesetItem?,
-        v2rayConfig: V2rayConfig,
-        policyGroupBalancerTags: Map<String, String>
-    ) {
-        val context = configContext.context
-        if (item == null || !item.enabled) {
-            return
-        }
-
-        val rule = JsonUtil.fromJson(JsonUtil.toJson(item), V2rayConfig.RoutingBean.RulesBean::class.java) ?: return
+    private fun legacyRoutingRule(item: RulesetItem?): V2rayConfig.RoutingBean.RulesBean? {
+        if (item == null || !item.enabled) return null
+        val rule = JsonUtil.fromJson(JsonUtil.toJson(item), V2rayConfig.RoutingBean.RulesBean::class.java) ?: return null
 
         // Replace specific geoip rules with ext versions
         rule.ip?.let { ipList ->
@@ -1212,7 +1206,16 @@ object CoreConfigManager {
             }
             rule.ip = updatedIpList
         }
+        return rule
+    }
 
+    private fun appendRoutingUserRule(
+        configContext: CoreConfigContext,
+        rule: V2rayConfig.RoutingBean.RulesBean,
+        v2rayConfig: V2rayConfig,
+        policyGroupBalancerTags: Map<String, String>
+    ) {
+        val context = configContext.context
         if (SettingsManager.canUseProcessRouting()) {
             // Convert process package names to UIDs
             rule.process?.let { processList ->

@@ -3,6 +3,28 @@ use tokio::runtime::Runtime;
 
 uniffi::setup_scaffolding!();
 
+#[uniffi::export]
+pub fn compile_routing_rules(json: String, geo_file: String) -> Result<String, BridgeError> {
+    core_router::compile_rules(&json, &geo_file).map_err(|_| BridgeError::InvalidLink)
+}
+
+#[uniffi::export]
+pub fn decode_subscription(body: String) -> Option<String> {
+    core_parser::decode_subscription(&body)
+}
+
+#[uniffi::export]
+pub fn plan_dns(
+    rules: String,
+    remote: Vec<String>,
+    domestic: Vec<String>,
+) -> Result<String, BridgeError> {
+    let rules: Vec<core_router::DomainRule> =
+        serde_json::from_str(&rules).map_err(|_| BridgeError::InvalidLink)?;
+    serde_json::to_string(&core_router::dns_routes(&rules, &remote, &domestic))
+        .map_err(|_| BridgeError::Internal)
+}
+
 #[derive(Debug, uniffi::Error)]
 pub enum BridgeError {
     UnsupportedScheme,

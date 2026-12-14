@@ -1,10 +1,20 @@
 package com.v2ray.ang.handler
 
+import com.v2ray.ang.dto.CoreConfigContext
+import com.v2ray.ang.dto.V2rayConfig
 import com.v2ray.ang.dto.entities.ProfileItem
+import com.v2ray.ang.dto.entities.RulesetItem
 
 // Keep the original Android-only build usable without a Rust toolchain.
 internal object RustBackend {
     val available = false
+    fun routingRules(items: List<RulesetItem>): List<V2rayConfig.RoutingBean.RulesBean>? = null
+    fun subscriptionDocument(body: String): String? = null
+    fun dnsServers(
+        rules: List<CoreConfigContext.RoutingDomainRule>,
+        remote: List<String>,
+        domestic: List<String>
+    ): List<V2rayConfig.DnsBean.ServersBean>? = null
     fun parseLink(link: String): ProfileItem? = null
     suspend fun tcpBatch(endpoints: List<Pair<String, Int>>): List<Long>? = null
 }

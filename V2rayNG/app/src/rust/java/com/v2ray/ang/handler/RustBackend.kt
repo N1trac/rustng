@@ -2,8 +2,11 @@ package com.v2ray.ang.handler
 
 import android.os.Process
 import com.v2ray.ang.AppConfig
+import com.v2ray.ang.dto.CoreConfigContext
+import com.v2ray.ang.dto.V2rayConfig
 import com.v2ray.ang.dto.VmessQRCode
 import com.v2ray.ang.dto.entities.ProfileItem
+import com.v2ray.ang.dto.entities.RulesetItem
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.enums.NetworkType
 import com.v2ray.ang.fmt.FmtBase
@@ -11,13 +14,81 @@ import com.v2ray.ang.fmt.VmessFmt
 import com.v2ray.ang.rustcore.BridgeException
 import com.v2ray.ang.rustcore.ProbeResult
 import com.v2ray.ang.rustcore.ProbeTarget
+import com.v2ray.ang.rustcore.compileRoutingRules
+import com.v2ray.ang.rustcore.decodeSubscription
 import com.v2ray.ang.rustcore.parseProfile
 import com.v2ray.ang.rustcore.pingProfiles
+import com.v2ray.ang.rustcore.planDns
 import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.LogUtil
 
 internal object RustBackend : FmtBase() {
     val available by lazy { Process.is64Bit() }
+
+    fun routingRules(items: List<RulesetItem>): List<V2rayConfig.RoutingBean.RulesBean>? {
+        if (!available) return null
+        return try {
+            val json = compileRoutingRules(JsonUtil.toJson(items), AppConfig.GEOIP_ONLY_CN_PRIVATE_DAT)
+            JsonUtil.fromJson(json, Array<V2rayConfig.RoutingBean.RulesBean>::class.java)?.toList()
+        } catch (error: BridgeException) {
+            LogUtil.e(AppConfig.TAG, "Rust route compilation failed", error)
+            null
+        } catch (error: LinkageError) {
+            LogUtil.e(AppConfig.TAG, "Unable to load Rust route compiler", error)
+            null
+        }
+    }
+
+    fun subscriptionDocument(body: String): String? {
+        if (!available) return null
+        return try {
+            decodeSubscription(body)
+        } catch (error: LinkageError) {
+            LogUtil.e(AppConfig.TAG, "Unable to load Rust subscription decoder", error)
+            null
+        }
+    }
+
+    private class DnsRoute(
+        val ruleIndex: Int,
+        val address: String,
+        val tag: String?,
+        val finalQuery: Boolean
+    )
+
+    fun dnsServers(
+        rules: List<CoreConfigContext.RoutingDomainRule>,
+        remote: List<String>,
+        domestic: List<String>
+    ): List<V2rayConfig.DnsBean.ServersBean>? {
+        if (!available) return null
+        return try {
+            buildDnsServers(rules, remote, domestic)
+        } catch (error: BridgeException) {
+            LogUtil.e(AppConfig.TAG, "Rust DNS planning failed", error)
+            null
+        } catch (error: LinkageError) {
+            LogUtil.e(AppConfig.TAG, "Unable to load Rust DNS planner", error)
+            null
+        }
+    }
+
+    internal fun buildDnsServers(
+        rules: List<CoreConfigContext.RoutingDomainRule>,
+        remote: List<String>,
+        domestic: List<String>
+    ): List<V2rayConfig.DnsBean.ServersBean>? {
+        val json = planDns(JsonUtil.toJson(rules), remote, domestic)
+        return JsonUtil.fromJson(json, Array<DnsRoute>::class.java)?.map { route ->
+            V2rayConfig.DnsBean.ServersBean(
+                address = route.address,
+                domains = rules[route.ruleIndex].domain,
+                skipFallback = if (route.tag != null) true else null,
+                finalQuery = if (route.finalQuery) true else null,
+                tag = route.tag
+            )
+        }
+    }
 
     private class ParsedLink(
         val protocol: String,
