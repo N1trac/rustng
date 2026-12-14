@@ -6,6 +6,8 @@ import com.v2ray.ang.dto.entities.RulesetItem
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.rustcore.compileRoutingRules
 import com.v2ray.ang.rustcore.decodeSubscription
+import com.v2ray.ang.rustcore.missingGeoTags
+import com.v2ray.ang.rustcore.prepareGeoIndex
 import com.v2ray.ang.rustcore.parseProfile
 import com.v2ray.ang.util.JsonUtil
 import kotlinx.coroutines.runBlocking
@@ -13,6 +15,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.util.Base64
@@ -25,6 +29,21 @@ class RustBackendTest {
         val yaml = "links:\n  - 'trojan://p%40ss@example.org:443#A'"
         val document = decodeSubscription(Base64.getEncoder().encodeToString(yaml.toByteArray()))
         assertEquals("p@ss", parse(requireNotNull(document))?.password)
+    }
+
+    @Test
+    fun opensOnlyCurrentGeoSnapshots(@TempDir dir: File) {
+        val source = File(dir, "geoip.dat")
+        val cache = File(dir, "geo/geoip.fst").path
+        val tags = listOf("ru", "absent")
+        // GeoIPList with a single RU group and 10.0.0.0/8.
+        source.writeBytes(byteArrayOf(10, 14, 10, 2, 82, 85, 18, 8, 10, 4, 10, 0, 0, 0, 16, 8))
+        assertNull(missingGeoTags(source.path, cache, true, tags))
+        assertTrue(prepareGeoIndex(source.path, cache, true))
+        assertEquals(listOf("absent"), missingGeoTags(source.path, cache, true, tags))
+        source.writeBytes(byteArrayOf(10, 14))
+        assertNull(missingGeoTags(source.path, cache, true, tags))
+        assertTrue(!prepareGeoIndex(source.path, cache, true))
     }
 
     @Test

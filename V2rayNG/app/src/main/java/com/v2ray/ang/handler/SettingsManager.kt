@@ -321,6 +321,7 @@ object SettingsManager {
                     }
                     LogUtil.i(AppConfig.TAG, "Copied from apk assets folder to ${target.absolutePath}")
                 }
+            RustBackend.prepareGeo(context, File(extFolder))
         } catch (e: Exception) {
             LogUtil.e(ANG_PACKAGE, "asset copy failed", e)
         }

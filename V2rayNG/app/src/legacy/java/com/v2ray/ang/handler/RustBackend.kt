@@ -1,5 +1,7 @@
 package com.v2ray.ang.handler
 
+import android.content.Context
+import java.io.File
 import com.v2ray.ang.dto.CoreConfigContext
 import com.v2ray.ang.dto.V2rayConfig
 import com.v2ray.ang.dto.entities.ProfileItem
@@ -8,7 +10,8 @@ import com.v2ray.ang.dto.entities.RulesetItem
 // Keep the original Android-only build usable without a Rust toolchain.
 internal object RustBackend {
     val available = false
-    fun routingRules(items: List<RulesetItem>): List<V2rayConfig.RoutingBean.RulesBean>? = null
+    fun prepareGeo(context: Context, dir: File) = Unit
+    fun routingRules(context: Context, items: List<RulesetItem>): List<V2rayConfig.RoutingBean.RulesBean>? = null
     fun subscriptionDocument(body: String): String? = null
     fun dnsServers(
         rules: List<CoreConfigContext.RoutingDomainRule>,

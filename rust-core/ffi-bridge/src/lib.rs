@@ -4,6 +4,23 @@ use tokio::runtime::Runtime;
 uniffi::setup_scaffolding!();
 
 #[uniffi::export]
+pub fn prepare_geo_index(source: String, cache: String, ip: bool) -> bool {
+    core_router::geo::GeoIndex::prepare(source.as_ref(), cache.as_ref(), ip).is_ok()
+}
+
+/// Never build on the connection path. Missing or stale snapshots skip diagnostics.
+#[uniffi::export]
+pub fn missing_geo_tags(
+    source: String,
+    cache: String,
+    ip: bool,
+    tags: Vec<String>,
+) -> Option<Vec<String>> {
+    let index = core_router::geo::GeoIndex::open(source.as_ref(), cache.as_ref(), ip).ok()?;
+    Some(tags.into_iter().filter(|tag| !index.has(tag)).collect())
+}
+
+#[uniffi::export]
 pub fn compile_routing_rules(json: String, geo_file: String) -> Result<String, BridgeError> {
     core_router::compile_rules(&json, &geo_file).map_err(|_| BridgeError::InvalidLink)
 }

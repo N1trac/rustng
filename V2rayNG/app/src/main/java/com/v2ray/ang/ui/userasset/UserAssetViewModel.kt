@@ -8,6 +8,7 @@ import com.v2ray.ang.dto.entities.AssetUrlCache
 import com.v2ray.ang.dto.entities.AssetUrlItem
 import com.v2ray.ang.extension.concatUrl
 import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.handler.RustBackend
 import com.v2ray.ang.ui.base.BaseViewModel
 import com.v2ray.ang.util.HttpUtil
 import com.v2ray.ang.util.LogUtil
@@ -46,6 +47,7 @@ class UserAssetViewModel(application: Application) : BaseViewModel(application) 
             }.toMap()
             ensureActive()
             _uiState.value = UserAssetUiState(snapshot, metadata)
+            RustBackend.prepareGeo(getApplication(), extDir)
         }.also { reloadJob = it }
     }
 
@@ -126,8 +128,7 @@ class UserAssetViewModel(application: Application) : BaseViewModel(application) 
                     targetTemp
                 )
             ) {
-                targetTemp.renameTo(target)
-                return true
+                return targetTemp.renameTo(target)
             }
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "Failed to download geo file: ${item.remarks}", e)

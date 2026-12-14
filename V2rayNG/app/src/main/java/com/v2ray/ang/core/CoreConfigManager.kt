@@ -1184,7 +1184,7 @@ object CoreConfigManager {
                 ?: "AsIs"
 
         val items = MmkvManager.decodeRoutingRulesets() ?: return
-        val rules = RustBackend.routingRules(items) ?: items.mapNotNull(::legacyRoutingRule)
+        val rules = RustBackend.routingRules(configContext.context, items) ?: items.mapNotNull(::legacyRoutingRule)
         rules.forEach { rule ->
             appendRoutingUserRule(configContext, rule, v2rayConfig, policyGroupBalancerTags)
         }

@@ -1,5 +1,6 @@
 package com.v2ray.ang.handler
 
+import android.content.Context
 import android.os.Process
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.dto.CoreConfigContext
@@ -16,20 +17,63 @@ import com.v2ray.ang.rustcore.ProbeResult
 import com.v2ray.ang.rustcore.ProbeTarget
 import com.v2ray.ang.rustcore.compileRoutingRules
 import com.v2ray.ang.rustcore.decodeSubscription
+import com.v2ray.ang.rustcore.missingGeoTags
+import com.v2ray.ang.rustcore.prepareGeoIndex
 import com.v2ray.ang.rustcore.parseProfile
 import com.v2ray.ang.rustcore.pingProfiles
 import com.v2ray.ang.rustcore.planDns
 import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.LogUtil
+import com.v2ray.ang.util.Utils
+import java.io.File
 
 internal object RustBackend : FmtBase() {
     val available by lazy { Process.is64Bit() }
 
-    fun routingRules(items: List<RulesetItem>): List<V2rayConfig.RoutingBean.RulesBean>? {
+    private val geoFiles = listOf(AppConfig.GEOIP_DAT, AppConfig.GEOIP_ONLY_CN_PRIVATE_DAT, AppConfig.GEOSITE_DAT)
+
+    @Synchronized
+    fun prepareGeo(context: Context, dir: File) {
+        if (!available) return
+        try {
+            for (name in geoFiles) {
+                val source = File(dir, name)
+                val cache = File(context.noBackupFilesDir, "geo/$name.fst")
+                if (source.isFile && !prepareGeoIndex(source.path, cache.path, name != AppConfig.GEOSITE_DAT)) {
+                    LogUtil.w(AppConfig.TAG, "Could not prepare index for $name")
+                }
+            }
+        } catch (error: LinkageError) {
+            LogUtil.w(AppConfig.TAG, "Geo indexing unavailable", error)
+        }
+    }
+
+    private fun checkGeoTags(context: Context, rules: List<V2rayConfig.RoutingBean.RulesBean>) {
+        val dir = Utils.userAssetPath(context)
+        for (name in geoFiles) {
+            val ip = name != AppConfig.GEOSITE_DAT
+            val prefix = when (name) {
+                AppConfig.GEOIP_DAT -> "geoip:"
+                AppConfig.GEOSITE_DAT -> "geosite:"
+                else -> "ext:$name:"
+            }
+            val tags = rules.asSequence().flatMap { (if (ip) it.ip else it.domain).orEmpty() }
+                .filter { it.startsWith(prefix) }
+                .map { it.removePrefix(prefix).removePrefix("!").substringBefore('@') }
+                .distinct().toList()
+            if (tags.isEmpty()) continue
+            val cache = File(context.noBackupFilesDir, "geo/$name.fst")
+            val missing = missingGeoTags(File(dir, name).path, cache.path, ip, tags) ?: continue
+            if (missing.isNotEmpty()) LogUtil.w(AppConfig.TAG, "${missing.size} unknown routing tags in $name")
+        }
+    }
+
+    fun routingRules(context: Context, items: List<RulesetItem>): List<V2rayConfig.RoutingBean.RulesBean>? {
         if (!available) return null
         return try {
             val json = compileRoutingRules(JsonUtil.toJson(items), AppConfig.GEOIP_ONLY_CN_PRIVATE_DAT)
             JsonUtil.fromJson(json, Array<V2rayConfig.RoutingBean.RulesBean>::class.java)?.toList()
+                ?.also { checkGeoTags(context, it) }
         } catch (error: BridgeException) {
             LogUtil.e(AppConfig.TAG, "Rust route compilation failed", error)
             null

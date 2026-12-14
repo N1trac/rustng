@@ -1,4 +1,5 @@
 //! Compile ordered domain rules into Xray DNS routes.
+pub mod geo;
 use serde::{Deserialize, Serialize};
 
 #[derive(Deserialize, Serialize)]
