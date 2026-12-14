@@ -53,14 +53,19 @@ object SpeedtestManager {
         return -1
     }
 
-    fun getRemoteIPInfo(): RemoteEndpointInfo? {
+    suspend fun getRemoteIPInfo(): RemoteEndpointInfo? {
         val url = MmkvManager.decodeSettingsString(AppConfig.PREF_IP_API_URL)
             .takeIf { !it.isNullOrBlank() } ?: AppConfig.IP_API_URL
 
         val proxyUsername = SettingsManager.getSocksUsername()
         val proxyPassword = SettingsManager.getSocksPassword()
         val httpPort = SettingsManager.getHttpPort()
-        if (httpPort == 0) return null
+        if (httpPort !in 1..65535) return null
+        // Custom providers retain their existing redirect and Android trust settings.
+        if (RustBackend.available && url == AppConfig.IP_API_URL) {
+            return RustBackend.exitInfo(url, httpPort, httpPort == SettingsManager.getSocksPort(),
+                proxyUsername, proxyPassword)
+        }
         val content = HttpUtil.getUrlContent(
             UrlContentRequest(
                 url = url,

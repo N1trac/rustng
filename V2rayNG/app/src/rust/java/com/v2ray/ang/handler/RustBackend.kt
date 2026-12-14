@@ -17,6 +17,7 @@ import com.v2ray.ang.rustcore.ProbeResult
 import com.v2ray.ang.rustcore.ProbeTarget
 import com.v2ray.ang.rustcore.compileRoutingRules
 import com.v2ray.ang.rustcore.decodeSubscription
+import com.v2ray.ang.rustcore.fetchExitInfo
 import com.v2ray.ang.rustcore.missingGeoTags
 import com.v2ray.ang.rustcore.prepareGeoIndex
 import com.v2ray.ang.rustcore.parseProfile
@@ -198,6 +199,23 @@ internal object RustBackend : FmtBase() {
             else -> Unit
         }
         return profile
+    }
+
+    suspend fun exitInfo(
+        url: String, port: Int, socks: Boolean, username: String?, password: String?
+    ): SpeedtestManager.RemoteEndpointInfo? {
+        if (port !in 1..65535) return null
+        return try {
+            fetchExitInfo(url, port.toUShort(), socks, username, password)?.let {
+                SpeedtestManager.RemoteEndpointInfo(country = it.country, ipAddress = it.ipAddress)
+            }
+        } catch (error: BridgeException) {
+            LogUtil.w(AppConfig.TAG, "Rust exit lookup failed", error)
+            null
+        } catch (error: LinkageError) {
+            LogUtil.w(AppConfig.TAG, "Rust exit lookup unavailable", error)
+            null
+        }
     }
 
     suspend fun tcpBatch(endpoints: List<Pair<String, Int>>): List<Long>? {

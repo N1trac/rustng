@@ -12,6 +12,9 @@ import com.v2ray.ang.rustcore.prepareGeoIndex
 import com.v2ray.ang.rustcore.parseProfile
 import com.v2ray.ang.util.JsonUtil
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -132,6 +135,47 @@ class RustBackendTest {
         assertEquals("aes-256-gcm", ss.method)
         assertEquals("x", ss.password)
         assertNull(parse("ss://aes-256-gcm:x@example.org:8388/?plugin=obfs-local"))
+    }
+
+    @Test
+    fun exitLookupRejectsInvalidInputAndProxyDenial() = runBlocking {
+        val url = "https://exit.invalid/geoip"
+        assertNull(RustBackend.exitInfo(url, 65536, false, null, null))
+        assertNull(RustBackend.exitInfo(url, 1, true, "user", null))
+        ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { listener ->
+            listener.soTimeout = 4000
+            val request = async(Dispatchers.IO) {
+                RustBackend.exitInfo(url, listener.localPort, false, null, null)
+            }
+            listener.accept().use { socket ->
+                socket.soTimeout = 3000
+                val input = socket.getInputStream().bufferedReader()
+                assertEquals("CONNECT exit.invalid:443 HTTP/1.1", input.readLine())
+                while (!input.readLine().isNullOrEmpty()) Unit
+                socket.getOutputStream().write("HTTP/1.1 403 Forbidden\r\n\r\n".toByteArray())
+            }
+            assertNull(request.await())
+        }
+    }
+
+    @Test
+    fun cancellingLookupClosesPendingSocksHandshake() = runBlocking {
+        ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { listener ->
+            listener.soTimeout = 4000
+            val request = async(Dispatchers.IO) {
+                RustBackend.exitInfo("https://exit.invalid", listener.localPort, true, null, null)
+            }
+            listener.accept().use { socket ->
+                socket.soTimeout = 3000
+                val input = socket.getInputStream()
+                assertEquals(5, input.read())
+                val methods = input.read()
+                assertTrue(methods > 0)
+                repeat(methods) { assertTrue(input.read() >= 0) }
+                request.cancelAndJoin()
+                assertEquals(-1, input.read())
+            }
+        }
     }
 
     @Test

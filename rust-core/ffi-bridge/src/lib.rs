@@ -133,6 +133,48 @@ pub enum ProbeResult {
 
 static RUNTIME: OnceLock<Result<Runtime, std::io::Error>> = OnceLock::new();
 
+#[derive(uniffi::Record)]
+pub struct ExitInfo {
+    pub ip_address: Option<String>,
+    pub country: Option<String>,
+}
+
+#[uniffi::export]
+pub async fn fetch_exit_info(
+    url: String,
+    port: u16,
+    socks: bool,
+    username: Option<String>,
+    password: Option<String>,
+) -> Result<Option<ExitInfo>, BridgeError> {
+    use core_net::endpoint::{LocalProxy, Transport};
+    let credentials = match (username, password) {
+        (Some(user), Some(pass)) => Some((user, pass)),
+        (None, None) => None,
+        _ => return Ok(None),
+    };
+    let proxy = LocalProxy {
+        transport: if socks {
+            Transport::Socks5
+        } else {
+            Transport::HttpConnect
+        },
+        port,
+        credentials,
+    };
+    let runtime = RUNTIME
+        .get_or_init(Runtime::new)
+        .as_ref()
+        .map_err(|_| BridgeError::Internal)?;
+    let task = runtime.spawn(async move { proxy.endpoint(&url).await });
+    let _cancel_on_drop = CancelOnDrop(task.abort_handle());
+    let result = task.await.map_err(|_| BridgeError::Internal)?;
+    Ok(result.ok().map(|info| ExitInfo {
+        ip_address: info.ip,
+        country: info.country,
+    }))
+}
+
 #[uniffi::export]
 pub async fn ping_profiles(
     targets: Vec<ProbeTarget>,

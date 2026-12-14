@@ -1,3 +1,5 @@
+pub mod endpoint;
+
 use std::{sync::Arc, time::Duration};
 use tokio::{
     net::TcpStream,
