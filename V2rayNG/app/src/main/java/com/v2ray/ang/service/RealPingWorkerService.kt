@@ -142,8 +142,13 @@ class RealPingWorkerService(
         if (!configResult.status) {
             return retFailure
         }
+        val testUrl = SettingsManager.getDelayTestUrl()
+        if (RustBackend.available && (config.configType == EConfigType.VLESS || config.configType == EConfigType.TROJAN)) {
+            RustBackend.outboundDelay(configResult.content, testUrl)?.let { return it }
+            currentCoroutineContext().ensureActive()
+        }
         return RealPingExecutionLimiter.run(config.configType) {
-            CoreNativeManager.measureOutboundDelay(configResult.content, SettingsManager.getDelayTestUrl())
+            CoreNativeManager.measureOutboundDelay(configResult.content, testUrl)
         }
     }
 

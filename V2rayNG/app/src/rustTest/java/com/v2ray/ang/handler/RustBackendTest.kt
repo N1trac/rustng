@@ -138,6 +138,22 @@ class RustBackendTest {
     }
 
     @Test
+    fun unsupportedOutboundStaysOnXrayWithoutConnecting() = runBlocking {
+        val url = "https://www.gstatic.com/generate_204"
+        ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { listener ->
+            val base = """{"outbounds":[{"tag":"proxy","protocol":"trojan","settings":{"address":"127.0.0.1","port":${listener.localPort},"password":"test"},"streamSettings":{"network":"tcp","security":"tls","tlsSettings":{}}}]}"""
+            assertNull(RustBackend.outboundDelay(base, "https://custom.invalid/"))
+            assertNull(RustBackend.outboundDelay(base.replace("\"tls\"", "\"reality\""), url))
+            assertNull(RustBackend.outboundDelay(base.replace("{}", """{"fingerprint":"chrome"}"""), url))
+            listener.soTimeout = 150
+            org.junit.jupiter.api.Assertions.assertThrows(java.net.SocketTimeoutException::class.java) {
+                listener.accept().close()
+            }
+            Unit
+        }
+    }
+
+    @Test
     fun exitLookupRejectsInvalidInputAndProxyDenial() = runBlocking {
         val url = "https://exit.invalid/geoip"
         assertNull(RustBackend.exitInfo(url, 65536, false, null, null))

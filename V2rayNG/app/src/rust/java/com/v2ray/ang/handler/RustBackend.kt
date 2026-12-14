@@ -23,6 +23,7 @@ import com.v2ray.ang.rustcore.prepareGeoIndex
 import com.v2ray.ang.rustcore.parseProfile
 import com.v2ray.ang.rustcore.pingProfiles
 import com.v2ray.ang.rustcore.planDns
+import com.v2ray.ang.rustcore.probeOutbound
 import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
@@ -199,6 +200,18 @@ internal object RustBackend : FmtBase() {
             else -> Unit
         }
         return profile
+    }
+
+    suspend fun outboundDelay(config: String, url: String): Long? {
+        return try {
+            probeOutbound(config, url)?.toLong()
+        } catch (error: BridgeException) {
+            LogUtil.w(AppConfig.TAG, "Rust outbound probe failed", error)
+            null
+        } catch (error: LinkageError) {
+            LogUtil.w(AppConfig.TAG, "Rust outbound probe unavailable", error)
+            null
+        }
     }
 
     suspend fun exitInfo(

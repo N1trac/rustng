@@ -133,6 +133,17 @@ pub enum ProbeResult {
 
 static RUNTIME: OnceLock<Result<Runtime, std::io::Error>> = OnceLock::new();
 
+#[uniffi::export]
+pub async fn probe_outbound(config: String, url: String) -> Result<Option<u64>, BridgeError> {
+    let runtime = RUNTIME
+        .get_or_init(Runtime::new)
+        .as_ref()
+        .map_err(|_| BridgeError::Internal)?;
+    let task = runtime.spawn(async move { core_net::outbound::measure(&config, &url).await });
+    let _cancel_on_drop = CancelOnDrop(task.abort_handle());
+    task.await.map_err(|_| BridgeError::Internal)
+}
+
 #[derive(uniffi::Record)]
 pub struct ExitInfo {
     pub ip_address: Option<String>,
