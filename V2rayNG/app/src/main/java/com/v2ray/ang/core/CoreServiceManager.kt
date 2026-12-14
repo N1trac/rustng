@@ -12,12 +12,14 @@ import android.os.ParcelFileDescriptor
 import android.system.OsConstants
 import androidx.core.content.ContextCompat
 import com.v2ray.ang.AppConfig
+import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.contracts.IDialerService
 import com.v2ray.ang.contracts.ServiceControl
 import com.v2ray.ang.dto.ConnectionTestResult
 import com.v2ray.ang.dto.OutboundTrafficStat
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.BrowserDialerMode
+import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.delay
 import com.v2ray.ang.extension.isNotNullEmpty
 import com.v2ray.ang.handler.MmkvManager
@@ -45,6 +47,24 @@ import libv2ray.ProcessFinder
 import java.lang.ref.SoftReference
 import java.net.InetSocketAddress
 
+internal enum class ProfileChange { IGNORE, RESTART, SWITCH }
+
+internal fun profileChange(
+    requested: String,
+    selected: String?,
+    sameInterface: Boolean,
+    previous: ProfileItem?,
+    next: ProfileItem?
+): ProfileChange {
+    if (!sameInterface || requested != selected) return ProfileChange.IGNORE
+    if (previous == null || next == null ||
+        previous.configType == EConfigType.CUSTOM || next.configType == EConfigType.CUSTOM ||
+        BrowserDialerMode.from(previous.browserDialerMode) != null ||
+        BrowserDialerMode.from(next.browserDialerMode) != null
+    ) return ProfileChange.RESTART
+    return ProfileChange.SWITCH
+}
+
 object CoreServiceManager {
 
     private val coreController: CoreController = CoreNativeManager.newCoreController(CoreCallback())
@@ -54,12 +74,13 @@ object CoreServiceManager {
     private var browserDialer: IDialerService? = null
     private var networkMonitor: NetworkMonitor? = null
     private val connectionTestScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val commandScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Volatile
     private var isReloading = false
 
     /** Tun descriptor the core was started with, null in the proxy only and root run modes. */
-    private var currentVpnInterface: ParcelFileDescriptor? = null
+    @Volatile private var currentVpnInterface: ParcelFileDescriptor? = null
 
     var serviceControl: SoftReference<ServiceControl>? = null
         set(value) {
@@ -252,6 +273,7 @@ object CoreServiceManager {
      *
      * @return True if the core is running again.
      */
+    @Synchronized
     private fun reloadCore(): Boolean {
         if (isReloading) return false
         val service = getService() ?: return false
@@ -279,10 +301,51 @@ object CoreServiceManager {
         }
     }
 
+    // Called on the command worker, serialized with network handovers and stats.
+    // A settings change still needs to rebuild Android routes and app exclusions.
+    @Synchronized
+    private fun switchProfile(service: Service, vpn: ParcelFileDescriptor, guid: String): Boolean {
+        fun current() = getService() === service && currentVpnInterface === vpn
+        val next = MmkvManager.decodeServerConfig(guid)
+        when (profileChange(guid, MmkvManager.getSelectServer(), current(), currentConfig, next)) {
+            ProfileChange.IGNORE -> return true
+            ProfileChange.RESTART -> return false
+            ProfileChange.SWITCH -> Unit
+        }
+        if (!isRunning() || !SettingsManager.isUsingHevTun()) return false
+        val prepared = CoreConfigManager.getV2rayConfig(service, guid)
+        if (!current() || MmkvManager.getSelectServer() != guid) return true
+        if (!prepared.status || !RustBackend.changeTunnelPort(0)) return false
+        isReloading = true
+        return try {
+            connectionTestScope.coroutineContext.cancelChildren()
+            if (!current()) return true
+            coreController.stopLoop()
+            if (!current()) return true
+            coreController.startLoop(prepared.content, 0)
+            if (!current()) {
+                coreController.stopLoop()
+                return true
+            }
+            if (!isRunning() || !RustBackend.changeTunnelPort(SettingsManager.getSocksPort())) return false
+            currentConfig = next
+            NotificationManager.showNotification(next)
+            NotificationManager.startSpeedNotification()
+            MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_RUNNING, "")
+            true
+        } catch (error: Exception) {
+            LogUtil.e(AppConfig.TAG, "VPN profile switch failed for $guid", error)
+            false
+        } finally {
+            isReloading = false
+        }
+    }
+
     /**
      * Queries and resets all outbound traffic counters in one core call.
      * Go side format: tag,direction,value;tag,direction,value;
      */
+    @Synchronized
     fun queryAllOutboundTrafficStats(): List<OutboundTrafficStat> {
         // The stats manager is gone once the core stops, querying it then reaches into freed state.
         if (!isRunning()) return emptyList()
@@ -489,15 +552,18 @@ object CoreServiceManager {
                     if (isOrderedBroadcast) resultCode = Activity.RESULT_OK
 
                     val pendingResult = goAsync()
-                    CoroutineScope(Dispatchers.Default).launch {
-                        try {
-                            serviceControl.stopService()
-                            delay(500L)
-                            LauncherManager.startService(serviceControl.getService())
-                        } finally {
-                            pendingResult.finish()
+                    val guid = intent.getStringExtra("content").orEmpty()
+                    val vpn = currentVpnInterface
+                    val owner = serviceControl.getService()
+                    commandScope.launch {
+                        if (BuildConfig.RUST_TUN && vpn != null && guid.isNotEmpty()) {
+                            if (switchProfile(owner, vpn, guid)) return@launch
                         }
-                    }
+                        if (getService() !== owner || currentVpnInterface !== vpn) return@launch
+                        serviceControl.stopService()
+                        delay(500L)
+                        LauncherManager.startService(owner)
+                    }.invokeOnCompletion { pendingResult.finish() }
                 }
 
                 AppConfig.MSG_MEASURE_DELAY -> {

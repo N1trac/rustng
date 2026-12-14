@@ -16,6 +16,7 @@ use tokio::{
 #[cfg(unix)]
 pub mod device;
 
+#[derive(Clone)]
 pub struct Options {
     pub port: u16,
     pub mtu: u16,
@@ -141,9 +142,15 @@ async fn relay(flow: IpStackStream, opts: Arc<Options>) -> io::Result<()> {
     Ok(())
 }
 
+pub struct Switch {
+    pub port: u16,
+    pub done: std::sync::mpsc::Sender<()>,
+}
+
 pub async fn run<D: AsyncRead + AsyncWrite + Unpin + Send + 'static>(
     device: D,
     opts: Options,
+    mut commands: tokio::sync::mpsc::Receiver<Switch>,
 ) -> io::Result<()> {
     if opts.port == 0
         || opts.tcp_secs == 0
@@ -163,15 +170,23 @@ pub async fn run<D: AsyncRead + AsyncWrite + Unpin + Send + 'static>(
     tcp.timeout = Duration::from_secs(opts.tcp_secs.into());
     conf.with_tcp_config(tcp);
     let mut stack = IpStack::new(conf, device);
-    let opts = Arc::new(opts);
+    let mut opts = Arc::new(opts);
     let mut flows = JoinSet::new();
     loop {
         tokio::select! {
             biased;
+            command=commands.recv()=>{
+                let Some(change)=command else {return Ok(())};
+                // Close both TCP and UDP associations before releasing the old proxy.
+                // Port zero pauses forwarding while Android replaces the listener.
+                flows.shutdown().await;
+                Arc::make_mut(&mut opts).port=change.port;
+                let _=change.done.send(());
+            }
             _=flows.join_next(),if !flows.is_empty()=>(),
             stream=stack.accept()=>{
                 let flow=stream.map_err(|_|io::ErrorKind::BrokenPipe)?;
-                if flows.len()<1024 {flows.spawn(relay(flow,opts.clone()));}
+                if opts.port!=0 && flows.len()<1024 {flows.spawn(relay(flow,opts.clone()));}
             }
         }
     }
@@ -227,7 +242,8 @@ mod tests {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let opts = options(listener.local_addr().unwrap().port());
         let (mut user, device) = tokio::io::duplex(8192);
-        let task = tokio::spawn(run(device, opts));
+        let (_tx, rx) = tokio::sync::mpsc::channel(1);
+        let task = tokio::spawn(run(device, opts, rx));
         let client = async {
             let tcp = |seq| {
                 etherparse::PacketBuilder::ipv4([10, 0, 0, 2], [192, 0, 2, 1], 64)
@@ -278,7 +294,8 @@ mod tests {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let opts = options(listener.local_addr().unwrap().port());
         let (mut user, device) = tokio::io::duplex(8192);
-        let task = tokio::spawn(run(device, opts));
+        let (tx, rx) = tokio::sync::mpsc::channel(1);
+        let task = tokio::spawn(run(device, opts, rx));
         let mut packet = Vec::new();
         etherparse::PacketBuilder::ipv4([10, 0, 0, 2], [192, 0, 2, 1], 64)
             .udp(1234, 53)
@@ -312,6 +329,24 @@ mod tests {
             assert_eq!(&reply[12..20], &[192, 0, 2, 1, 10, 0, 0, 2]);
         };
         timeout(Duration::from_secs(3), peer).await.unwrap();
+        let replacement = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        for port in [0, replacement.local_addr().unwrap().port()] {
+            let (done, ack) = std::sync::mpsc::channel();
+            tx.send(Switch { port, done }).await.unwrap();
+            tokio::task::spawn_blocking(move || ack.recv_timeout(Duration::from_secs(1)))
+                .await
+                .unwrap()
+                .unwrap();
+        }
+        // Same virtual device, same destination, new SOCKS listener.
+        user.write_all(&packet).await.unwrap();
+        let (mut socket, _) = timeout(Duration::from_secs(2), replacement.accept())
+            .await
+            .unwrap()
+            .unwrap();
+        let mut hello = [0; 3];
+        socket.read_exact(&mut hello).await.unwrap();
+        assert_eq!(hello, [5, 1, 0]);
         task.abort();
         assert!(task.await.unwrap_err().is_cancelled());
     }

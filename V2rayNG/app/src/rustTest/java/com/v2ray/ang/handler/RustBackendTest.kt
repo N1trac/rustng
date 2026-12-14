@@ -6,6 +6,7 @@ import com.v2ray.ang.dto.entities.RulesetItem
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.rustcore.compileRoutingRules
 import com.v2ray.ang.rustcore.TrafficMeter
+import com.v2ray.ang.rustcore.TunnelControl
 import com.v2ray.ang.rustcore.decodeSubscription
 import com.v2ray.ang.rustcore.evaluateRoute
 import com.v2ray.ang.rustcore.missingGeoTags
@@ -136,6 +137,14 @@ class RustBackendTest {
         assertEquals("aes-256-gcm", ss.method)
         assertEquals("x", ss.password)
         assertNull(parse("ss://aes-256-gcm:x@example.org:8388/?plugin=obfs-local"))
+    }
+
+    @Test
+    fun stoppedTunnelCannotAcknowledgeAProfileChange() {
+        TunnelControl().use { control ->
+            assertEquals(false, control.changePort(10808u))
+        }
+        assertEquals(false, RustBackend.changeTunnelPort(0))
     }
 
     @Test

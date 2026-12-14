@@ -13,6 +13,7 @@ internal object RustBackend {
     val available = false
     fun traffic(payload: String): List<OutboundTrafficStat>? = null
     suspend fun serveTun(fd: Int) = Unit
+    fun changeTunnelPort(port: Int): Boolean = false
     suspend fun outboundDelay(config: String, url: String): Long? = null
     suspend fun exitInfo(url: String, port: Int, socks: Boolean, username: String?, password: String?): SpeedtestManager.RemoteEndpointInfo? = null
     fun prepareGeo(context: Context, dir: File) = Unit

@@ -143,8 +143,42 @@ pub struct TunnelOptions {
     pub udp_seconds: u32,
 }
 
+#[derive(uniffi::Object)]
+pub struct TunnelControl {
+    tx: tokio::sync::mpsc::Sender<core_net::tun::Switch>,
+    rx: std::sync::Mutex<Option<tokio::sync::mpsc::Receiver<core_net::tun::Switch>>>,
+}
+
 #[uniffi::export]
-pub async fn run_tunnel(fd: i32, options: TunnelOptions) -> Result<(), BridgeError> {
+impl TunnelControl {
+    #[uniffi::constructor]
+    pub fn new() -> std::sync::Arc<Self> {
+        let (tx, rx) = tokio::sync::mpsc::channel(1);
+        std::sync::Arc::new(Self {
+            tx,
+            rx: std::sync::Mutex::new(Some(rx)),
+        })
+    }
+
+    /// Called only on an Android IO worker. A send alone does not confirm handover.
+    pub fn change_port(&self, port: u16) -> bool {
+        if self.rx.lock().map_or(true, |rx| rx.is_some()) {
+            return false;
+        }
+        let (done, ack) = std::sync::mpsc::channel();
+        self.tx
+            .try_send(core_net::tun::Switch { port, done })
+            .is_ok()
+            && ack.recv_timeout(Duration::from_secs(2)).is_ok()
+    }
+}
+
+#[uniffi::export]
+pub async fn run_tunnel(
+    fd: i32,
+    options: TunnelOptions,
+    control: std::sync::Arc<TunnelControl>,
+) -> Result<(), BridgeError> {
     #[cfg(unix)]
     {
         use core_net::tun::{self, device::Device};
@@ -161,6 +195,12 @@ pub async fn run_tunnel(fd: i32, options: TunnelOptions) -> Result<(), BridgeErr
             (None, None) => None,
             _ => return Err(BridgeError::Internal),
         };
+        let commands = control
+            .rx
+            .lock()
+            .map_err(|_| BridgeError::Internal)?
+            .take()
+            .ok_or(BridgeError::Internal)?;
         let task = runtime.spawn(tun::run(
             device,
             tun::Options {
@@ -170,6 +210,7 @@ pub async fn run_tunnel(fd: i32, options: TunnelOptions) -> Result<(), BridgeErr
                 tcp_secs: options.tcp_seconds,
                 udp_secs: options.udp_seconds,
             },
+            commands,
         ));
         let _cancel_on_drop = CancelOnDrop(task.abort_handle());
         task.await
@@ -178,7 +219,7 @@ pub async fn run_tunnel(fd: i32, options: TunnelOptions) -> Result<(), BridgeErr
     }
     #[cfg(not(unix))]
     {
-        let _ = (fd, options);
+        let _ = (fd, options, control);
         Err(BridgeError::Internal)
     }
 }

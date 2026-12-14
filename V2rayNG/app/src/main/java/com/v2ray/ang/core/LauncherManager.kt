@@ -57,8 +57,8 @@ object LauncherManager {
     }
 
     /** Restarts the active daemon without starting a stopped service. */
-    fun restartService(context: Context) {
-        MessageHelper.sendMsg2Service(context, AppConfig.MSG_STATE_RESTART, "")
+    fun restartService(context: Context, selectedGuid: String = "") {
+        MessageHelper.sendMsg2Service(context, AppConfig.MSG_STATE_RESTART, selectedGuid)
     }
 
     /** Restarts the active daemon, or delegates to the caller's permission-aware start flow. */

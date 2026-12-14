@@ -17,6 +17,7 @@ import com.v2ray.ang.rustcore.BridgeException
 import com.v2ray.ang.rustcore.ProbeResult
 import com.v2ray.ang.rustcore.ProbeTarget
 import com.v2ray.ang.rustcore.TrafficMeter
+import com.v2ray.ang.rustcore.TunnelControl
 import com.v2ray.ang.rustcore.TunnelOptions
 import com.v2ray.ang.rustcore.runTunnel
 import com.v2ray.ang.rustcore.compileRoutingRules
@@ -32,6 +33,7 @@ import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 import java.io.File
+import java.util.concurrent.atomic.AtomicReference
 
 internal object RustBackend : FmtBase() {
     val available by lazy { Process.is64Bit() }
@@ -55,16 +57,36 @@ internal object RustBackend : FmtBase() {
         }
     }
 
+    private val activeTunnel = AtomicReference<TunnelControl?>()
+
+    fun changeTunnelPort(port: Int): Boolean {
+        if (port !in 0..65535) return false
+        val control = activeTunnel.get() ?: return false
+        return try {
+            control.changePort(port.toUShort()) && activeTunnel.get() === control
+        } catch (_: IllegalStateException) {
+            false
+        }
+    }
+
     suspend fun serveTun(fd: Int) {
         val port = SettingsManager.getSocksPort()
         val mtu = SettingsManager.getVpnMtu()
         require(port in 1..65535 && mtu in 576..65535)
         val limits = MmkvManager.decodeSettingsString(AppConfig.PREF_HEV_TUNNEL_RW_TIMEOUT)
             .orEmpty().split(',').map { it.trim().toUIntOrNull()?.takeIf { seconds -> seconds > 0u } }
-        runTunnel(fd, TunnelOptions(
+        val options = TunnelOptions(
             port.toUShort(), mtu.toUShort(), SettingsManager.getSocksUsername(), SettingsManager.getSocksPassword(),
             limits.getOrNull(0) ?: 300u, limits.getOrNull(1) ?: 60u
-        ))
+        )
+        TunnelControl().use { control ->
+            check(activeTunnel.compareAndSet(null, control))
+            try {
+                runTunnel(fd, options, control)
+            } finally {
+                activeTunnel.compareAndSet(control, null)
+            }
+        }
     }
 
     private val geoFiles = listOf(AppConfig.GEOIP_DAT, AppConfig.GEOIP_ONLY_CN_PRIVATE_DAT, AppConfig.GEOSITE_DAT)
