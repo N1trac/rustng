@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_home">Əsas</string>
+    <string name="dashboard_subscriptions">Abunələr</string>
+    <string name="dashboard_off">Bağlantı yoxdur</string>
+    <string name="dashboard_connecting">Qoşulur…</string>
+    <string name="dashboard_on">Qoşuldu</string>
+    <string name="dashboard_download">Endirmə</string>
+    <string name="dashboard_upload">Göndərmə</string>
+    <string name="dashboard_received">Alındı</string>
+    <string name="dashboard_sent">Göndərildi</string>
+    <string name="dashboard_duration">Bağlantı müddəti</string>
+    <string name="dashboard_ping">Gecikmə</string>
+    <string name="dashboard_empty">Profil yoxdur</string>
+</resources>

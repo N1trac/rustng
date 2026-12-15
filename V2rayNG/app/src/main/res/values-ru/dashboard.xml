@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_home">Главная</string>
+    <string name="dashboard_subscriptions">Подписки</string>
+    <string name="dashboard_off">Отключено</string>
+    <string name="dashboard_connecting">Подключение…</string>
+    <string name="dashboard_on">Подключено</string>
+    <string name="dashboard_download">Загрузка</string>
+    <string name="dashboard_upload">Отдача</string>
+    <string name="dashboard_received">Принято</string>
+    <string name="dashboard_sent">Отправлено</string>
+    <string name="dashboard_duration">Время подключения</string>
+    <string name="dashboard_ping">Пинг</string>
+    <string name="dashboard_empty">Нет профилей</string>
+</resources>

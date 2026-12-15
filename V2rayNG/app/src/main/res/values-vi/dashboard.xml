@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_home">Trang chủ</string>
+    <string name="dashboard_subscriptions">Đăng ký</string>
+    <string name="dashboard_off">Đã ngắt kết nối</string>
+    <string name="dashboard_connecting">Đang kết nối…</string>
+    <string name="dashboard_on">Đã kết nối</string>
+    <string name="dashboard_download">Tải xuống</string>
+    <string name="dashboard_upload">Tải lên</string>
+    <string name="dashboard_received">Đã nhận</string>
+    <string name="dashboard_sent">Đã gửi</string>
+    <string name="dashboard_duration">Thời gian kết nối</string>
+    <string name="dashboard_ping">Độ trễ</string>
+    <string name="dashboard_empty">Chưa có cấu hình</string>
+</resources>

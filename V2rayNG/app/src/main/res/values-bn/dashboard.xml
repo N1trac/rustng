@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_home">হোম</string>
+    <string name="dashboard_subscriptions">সাবস্ক্রিপশন</string>
+    <string name="dashboard_off">বিচ্ছিন্ন</string>
+    <string name="dashboard_connecting">সংযোগ হচ্ছে…</string>
+    <string name="dashboard_on">সংযুক্ত</string>
+    <string name="dashboard_download">ডাউনলোড</string>
+    <string name="dashboard_upload">আপলোড</string>
+    <string name="dashboard_received">প্রাপ্ত</string>
+    <string name="dashboard_sent">প্রেরিত</string>
+    <string name="dashboard_duration">সংযোগের সময়</string>
+    <string name="dashboard_ping">পিং</string>
+    <string name="dashboard_empty">কোনো প্রোফাইল নেই</string>
+</resources>

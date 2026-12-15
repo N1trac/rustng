@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_home">首頁</string>
+    <string name="dashboard_subscriptions">訂閱</string>
+    <string name="dashboard_off">未連線</string>
+    <string name="dashboard_connecting">連線中…</string>
+    <string name="dashboard_on">已連線</string>
+    <string name="dashboard_download">下載</string>
+    <string name="dashboard_upload">上傳</string>
+    <string name="dashboard_received">已接收</string>
+    <string name="dashboard_sent">已傳送</string>
+    <string name="dashboard_duration">連線時間</string>
+    <string name="dashboard_ping">延遲</string>
+    <string name="dashboard_empty">尚無設定檔</string>
+</resources>

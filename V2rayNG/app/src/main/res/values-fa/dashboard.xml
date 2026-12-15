@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_home">خانه</string>
+    <string name="dashboard_subscriptions">اشتراک‌ها</string>
+    <string name="dashboard_off">قطع است</string>
+    <string name="dashboard_connecting">در حال اتصال…</string>
+    <string name="dashboard_on">متصل است</string>
+    <string name="dashboard_download">دانلود</string>
+    <string name="dashboard_upload">آپلود</string>
+    <string name="dashboard_received">دریافتی</string>
+    <string name="dashboard_sent">ارسالی</string>
+    <string name="dashboard_duration">مدت اتصال</string>
+    <string name="dashboard_ping">پینگ</string>
+    <string name="dashboard_empty">هنوز نمایه‌ای نیست</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_home">Home</string>
+    <string name="dashboard_subscriptions">Subscriptions</string>
+    <string name="dashboard_off">Disconnected</string>
+    <string name="dashboard_connecting">Connecting…</string>
+    <string name="dashboard_on">Connected</string>
+    <string name="dashboard_download">Download</string>
+    <string name="dashboard_upload">Upload</string>
+    <string name="dashboard_received">Received</string>
+    <string name="dashboard_sent">Sent</string>
+    <string name="dashboard_duration">Connection time</string>
+    <string name="dashboard_ping">Ping</string>
+    <string name="dashboard_empty">No profiles yet</string>
+</resources>

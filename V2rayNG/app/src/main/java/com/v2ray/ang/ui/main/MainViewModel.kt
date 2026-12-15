@@ -1,6 +1,11 @@
 package com.v2ray.ang.ui.main
 
 import android.app.Application
+import android.app.Notification
+import android.app.NotificationManager
+import android.net.TrafficStats
+import android.os.Process
+import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -33,6 +38,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -86,6 +93,65 @@ class MainViewModel(
         )
     )
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
+
+    private var startIndicator: Job? = null
+    private var sampleJob: Job? = null
+    private val baseline = MutableStateFlow<TrafficReading?>(null)
+
+    private fun readTraffic(): TrafficReading {
+        val uid = Process.myUid()
+        return TrafficReading(SystemClock.elapsedRealtime(), TrafficStats.getUidRxBytes(uid), TrafficStats.getUidTxBytes(uid))
+    }
+
+    private fun sessionReading(): TrafficReading {
+        val sample = readTraffic()
+        val timestamp = try {
+            // The VPN foreground notification keeps its original time across speed updates.
+            app.getSystemService(NotificationManager::class.java)?.activeNotifications
+                ?.firstOrNull { it.id == 1 && it.notification.flags and Notification.FLAG_FOREGROUND_SERVICE != 0 }
+                ?.notification?.`when`
+        } catch (error: RuntimeException) {
+            LogUtil.w(AppConfig.TAG, "Dashboard session time unavailable", error)
+            null
+        }
+        return sample.copy(time = sessionStart(sample.time, System.currentTimeMillis(), timestamp))
+    }
+
+    internal val dashboard = flow {
+        var previous: TrafficReading? = null
+        var session: TrafficReading? = null
+        while (true) {
+            val start = baseline.value
+            if (session != start) previous = null
+            session = start
+            if (start != null) {
+                val now = readTraffic()
+                emit(dashboardStats(start, previous, now))
+                previous = now
+            } else {
+                emit(DashboardStats())
+            }
+            delay(1000)
+        }
+    }.flowOn(ioDispatcher).stateIn(viewModelScope, SharingStarted.WhileSubscribed(0, 0), DashboardStats())
+
+    internal fun showConnecting() {
+        startIndicator?.cancel()
+        _uiState.update { it.copy(connecting = !it.isRunning) }
+        startIndicator = viewModelScope.launch {
+            // A launch rejected by Android may produce no service event.
+            delay(15000)
+            _uiState.update { it.copy(connecting = false) }
+        }
+    }
+
+    private fun refreshServerName(guid: String?) {
+        viewModelScope.launch(ioDispatcher) {
+            val profile = guid?.let { dataSource.decodeServerConfig(it) }
+            val name = profile?.let { it.remarks.ifBlank { it.configType.name } }.orEmpty()
+            _uiState.update { if (it.selectedGuid == guid) it.copy(serverName = name) else it }
+        }
+    }
 
     // ---------- Keyword filtering ----------
     @Volatile
@@ -477,6 +543,7 @@ class MainViewModel(
                         selectedGuid = dataSource.getSelectServer(),
                     )
                 }
+                refreshServerName(uiState.value.selectedGuid)
                 groups.forEach { mutableServerGroupState(it.id) }
 
                 if (groups.isEmpty()) {
@@ -778,11 +845,14 @@ class MainViewModel(
 
     fun updateSelectedGuid(guid: String) {
         dataSource.setSelectServer(guid)
-        _uiState.update { it.copy(selectedGuid = guid) }
+        _uiState.update { it.copy(selectedGuid = guid, serverName = "") }
+        refreshServerName(guid)
     }
 
     fun refreshSelectedGuid() {
-        _uiState.update { it.copy(selectedGuid = dataSource.getSelectServer()) }
+        val guid = dataSource.getSelectServer()
+        _uiState.update { it.copy(selectedGuid = guid) }
+        refreshServerName(guid)
     }
 
     fun removeServerAndRefresh(guid: String) {
@@ -930,10 +1000,20 @@ class MainViewModel(
 
     // ---------- Running state ----------
     private fun updateRunningState(running: Boolean, clearTestingText: Boolean = true) {
+        startIndicator?.cancel()
+        if (running != uiState.value.isRunning) {
+            sampleJob?.cancel()
+            baseline.value = null
+            if (running) sampleJob = viewModelScope.launch(ioDispatcher) {
+                val sample = sessionReading()
+                withContext(Dispatchers.Main.immediate) { baseline.value = sample }
+            }
+        }
         if (!running || clearTestingText) testRequests.invalidateCurrent()
         _uiState.update { state ->
             state.copy(
                 isRunning = running,
+                connecting = false,
                 isTesting = testRequests.isTesting,
                 status = if (!clearTestingText && state.isRunning == running) state.status
                 else if (running) MainStatus.Connected else MainStatus.Disconnected

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_home">الرئيسية</string>
+    <string name="dashboard_subscriptions">الاشتراكات</string>
+    <string name="dashboard_off">غير متصل</string>
+    <string name="dashboard_connecting">جارٍ الاتصال…</string>
+    <string name="dashboard_on">متصل</string>
+    <string name="dashboard_download">التنزيل</string>
+    <string name="dashboard_upload">الرفع</string>
+    <string name="dashboard_received">المستلم</string>
+    <string name="dashboard_sent">المرسل</string>
+    <string name="dashboard_duration">مدة الاتصال</string>
+    <string name="dashboard_ping">زمن الاستجابة</string>
+    <string name="dashboard_empty">لا توجد ملفات تعريف</string>
+</resources>

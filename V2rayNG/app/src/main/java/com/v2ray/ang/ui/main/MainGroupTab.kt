@@ -1,6 +1,5 @@
 package com.v2ray.ang.ui.main
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -19,8 +18,9 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,9 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -50,14 +48,13 @@ import com.v2ray.ang.dto.GroupMapItem
 import com.v2ray.ang.dto.entities.ServersCache
 import kotlinx.coroutines.flow.StateFlow
 
-private val TAB_BAR_PADDING = 3.dp
-private val TAB_SPACING = 2.dp
-private val TAB_HEIGHT = 30.dp
+private val TAB_BAR_PADDING = 12.dp
+private val TAB_SPACING = 8.dp
+private val TAB_HEIGHT = 48.dp
 private val SELECTED_TAB_MARGIN = 12.dp
 
 /**
- * Subscription group tabs: a floating rounded bar whose selected tab is a tinted pill and whose
- * server count is a small badge.
+ * Each subscription is a rounded card with a count badge.
  *
  * While all tabs fit, they share the bar width equally (like Telegram's folder tabs); once they
  * no longer fit, they keep their natural width and the bar scrolls horizontally, keeping the
@@ -72,40 +69,26 @@ fun GroupTabBar(
     modifier: Modifier = Modifier
 ) {
     val selectedIndex = selectedTabIndex.coerceIn(0, groups.lastIndex)
-    val colors = MaterialTheme.colorScheme
-    // The plain surface color equals the screen background in dark mode, so the bar needs its own tone there.
-    val dark = colors.surface.luminance() < 0.5f
-
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        shape = CircleShape,
-        color = if (dark) colors.surfaceContainerHigh else colors.surface,
-        border = BorderStroke(0.5.dp, colors.outlineVariant.copy(alpha = if (dark) 0.6f else 0.35f)),
-        shadowElevation = 3.dp
-    ) {
-        BoxWithConstraints {
-            val barPaddingPx = with(LocalDensity.current) { TAB_BAR_PADDING.roundToPx() }
-            val availablePx = constraints.maxWidth - 2 * barPaddingPx
-            Row(
-                Modifier
-                    .horizontalScroll(rememberScrollState())
-                    .padding(TAB_BAR_PADDING)
-            ) {
-                EqualOrNaturalTabsLayout(availablePx = availablePx) {
-                    groups.forEachIndexed { index, group ->
-                        key(group.id) {
-                            val serverFlow = remember(group.id, mainViewModel) {
-                                mainViewModel.serversForGroup(group.id)
-                            }
-                            GroupTabItem(
-                                group = group,
-                                selected = index == selectedIndex,
-                                serverFlow = serverFlow,
-                                onClick = { onTabClick(index) }
-                            )
+    BoxWithConstraints(modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        val barPaddingPx = with(LocalDensity.current) { TAB_BAR_PADDING.roundToPx() }
+        val availablePx = constraints.maxWidth - 2 * barPaddingPx
+        Row(
+            Modifier.selectableGroup()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = TAB_BAR_PADDING)
+        ) {
+            EqualOrNaturalTabsLayout(availablePx = availablePx) {
+                groups.forEachIndexed { index, group ->
+                    key(group.id) {
+                        val serverFlow = remember(group.id, mainViewModel) {
+                            mainViewModel.serversForGroup(group.id)
                         }
+                        GroupTabItem(
+                            group = group,
+                            selected = index == selectedIndex,
+                            serverFlow = serverFlow,
+                            onClick = { onTabClick(index) }
+                        )
                     }
                 }
             }
@@ -172,8 +155,6 @@ private fun GroupTabItem(
     var size by remember { mutableStateOf(IntSize.Zero) }
     val marginPx = with(LocalDensity.current) { SELECTED_TAB_MARGIN.toPx() }
 
-    // Bring the tab in with some room around it so the pill never ends up flush against the bar's
-    // rounded edge; at the first and last tab the scroll stops at the bar's own inner padding.
     LaunchedEffect(selected, size) {
         if (selected && size != IntSize.Zero) {
             bringIntoView.bringIntoView(
@@ -187,8 +168,8 @@ private fun GroupTabItem(
         modifier = Modifier
             .bringIntoViewRequester(bringIntoView)
             .onSizeChanged { size = it }
-            .clip(CircleShape)
-            .background(if (selected) colors.primary.copy(alpha = 0.12f) else Color.Transparent)
+            .clip(RoundedCornerShape(18.dp))
+            .background(if (selected) colors.primary else colors.surfaceContainer)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             .padding(horizontal = 12.dp),
         horizontalArrangement = Arrangement.Center,
@@ -198,7 +179,7 @@ private fun GroupTabItem(
             text = group.remarks,
             style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.Medium,
-            color = if (selected) colors.primary else colors.onSurfaceVariant,
+            color = if (selected) colors.onPrimary else colors.onSurfaceVariant,
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Ellipsis
@@ -209,14 +190,14 @@ private fun GroupTabItem(
                 modifier = Modifier
                     .defaultMinSize(minWidth = 16.dp, minHeight = 16.dp)
                     .clip(CircleShape)
-                    .background(if (selected) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.55f))
+                    .background(if (selected) colors.primaryContainer else colors.surfaceContainerHighest)
                     .padding(horizontal = 4.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = count.toString(),
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 12.sp),
-                    color = if (selected) colors.onPrimary else colors.surface,
+                    color = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant,
                     maxLines = 1
                 )
             }
