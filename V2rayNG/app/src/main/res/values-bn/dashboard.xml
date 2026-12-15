@@ -12,4 +12,5 @@
     <string name="dashboard_duration">সংযোগের সময়</string>
     <string name="dashboard_ping">পিং</string>
     <string name="dashboard_empty">কোনো প্রোফাইল নেই</string>
+    <string name="dashboard_peak">সর্বোচ্চ  %1$s</string>
 </resources>

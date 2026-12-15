@@ -8,6 +8,14 @@ class DashboardStatsTest {
     private val start = TrafficReading(1000, 100, 200)
 
     @Test
+    fun historyRetainsIdleReadingsAndClearsAfterCounterReset() {
+        val samples = (1L..31L).fold(emptyList<Long>()) { history, rate -> recentRates(history, rate) }
+        assertEquals((2L..31L).toList(), samples)
+        assertEquals(0L, recentRates(samples, 0).last())
+        assertEquals(emptyList<Long>(), recentRates(samples, null))
+    }
+
+    @Test
     fun sessionTimeIgnoresMissingFutureOrPreBootNotifications() {
         assertEquals(400L, sessionStart(1000, 5000, 4400))
         assertEquals(1000L, sessionStart(1000, 5000, null))

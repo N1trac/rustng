@@ -17,7 +17,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -37,6 +42,7 @@ internal fun MainHome(
     state: MainUiState,
     model: MainViewModel,
     onAction: (MainAction) -> Unit,
+    onNavigate: (MainDestination) -> Unit,
     openProfiles: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
@@ -50,16 +56,25 @@ internal fun MainHome(
         else -> R.string.dashboard_off
     })
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        val diameter = (maxHeight * 0.36f).coerceIn(156.dp, 246.dp).coerceAtMost(maxWidth * 0.76f)
+        val diameter = (maxHeight * 0.30f).coerceIn(148.dp, 220.dp).coerceAtMost(maxWidth * 0.72f)
         Column(
             Modifier.widthIn(max = 540.dp).fillMaxHeight().fillMaxWidth()
                 .verticalScroll(rememberScrollState()).heightIn(min = maxHeight)
-                .padding(horizontal = 20.dp, vertical = 14.dp),
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
+            verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)
         ) {
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.weight(1f).padding(start = 4.dp), fontWeight = FontWeight.SemiBold)
+                IconButton(onClick = { onAction(MainAction.ImportClipboard) }) {
+                    Icon(painterResource(R.drawable.ic_copy), stringResource(R.string.menu_item_import_config_clipboard),
+                        Modifier.size(22.dp))
+                }
+                FilledTonalIconButton(onClick = { onAction(MainAction.ImportQRcode) }) {
+                    Icon(painterResource(R.drawable.ic_scan_24dp), stringResource(R.string.menu_item_import_config_qrcode))
+                }
+            }
             Box(Modifier.size(diameter), contentAlignment = Alignment.Center) {
                 val accent by animateColorAsState(
                     if (state.isRunning) colors.primary else colors.primaryContainer, label = "power"
@@ -118,8 +133,8 @@ internal fun MainHome(
             }
             Row(Modifier.fillMaxWidth().padding(top = 6.dp).height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                TrafficCard(Modifier.weight(1f).fillMaxHeight(), true, stats.download, stats.received)
-                TrafficCard(Modifier.weight(1f).fillMaxHeight(), false, stats.upload, stats.sent)
+                TrafficCard(Modifier.weight(1f).fillMaxHeight(), true, stats.download, stats.received, stats.downloads)
+                TrafficCard(Modifier.weight(1f).fillMaxHeight(), false, stats.upload, stats.sent, stats.uploads)
             }
             Surface(color = colors.surfaceContainer, shape = RoundedCornerShape(26.dp)) {
                 Column(Modifier.fillMaxWidth().padding(10.dp)) {
@@ -134,8 +149,9 @@ internal fun MainHome(
                                 Modifier.size(40.dp).background(colors.secondaryContainer, CircleShape).padding(9.dp),
                                 tint = colors.onSecondaryContainer)
                             Column(Modifier.weight(1f)) {
-                                Text(stringResource(R.string.title_server), style = MaterialTheme.typography.labelMedium,
-                                    color = colors.onSurfaceVariant)
+                                Text(state.serverDetails.ifBlank { stringResource(R.string.title_server) },
+                                    style = MaterialTheme.typography.labelMedium, maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis, color = colors.onSurfaceVariant)
                                 Text(state.serverName.ifBlank { stringResource(R.string.title_file_chooser) },
                                     style = MaterialTheme.typography.titleSmall, maxLines = 2,
                                     overflow = TextOverflow.Ellipsis)
@@ -161,16 +177,33 @@ internal fun MainHome(
                     }
                 }
             }
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                for (destination in listOf(MainDestination.Routing, MainDestination.PerAppProxy)) {
+                    Surface(
+                        onClick = { onNavigate(destination) },
+                        modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 54.dp),
+                        color = colors.surfaceContainerHigh,
+                        shape = RoundedCornerShape(20.dp)
+                    ) {
+                        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(painterResource(destination.iconRes), null, Modifier.size(20.dp), tint = colors.primary)
+                            Text(stringResource(destination.labelRes), style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun TrafficCard(modifier: Modifier, incoming: Boolean, speed: Long?, total: Long?) {
+private fun TrafficCard(modifier: Modifier, incoming: Boolean, speed: Long?, total: Long?, history: List<Long>) {
     val colors = MaterialTheme.colorScheme
     val tint = if (incoming) colors.primary else colors.tertiary
     Surface(modifier, shape = RoundedCornerShape(26.dp), color = colors.surfaceContainerLow) {
-        Column(Modifier.padding(15.dp).semantics(mergeDescendants = true) {},
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp).semantics(mergeDescendants = true) {},
             verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(painterResource(R.drawable.ic_dashboard_transfer), null,
@@ -181,9 +214,37 @@ private fun TrafficCard(modifier: Modifier, incoming: Boolean, speed: Long?, tot
             }
             Text(speed?.toSpeedString() ?: "—", style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold)
+            val peak = history.maxOrNull()
+            TrafficGraph(history, peak, tint)
+            Text(stringResource(R.string.dashboard_peak, peak?.toSpeedString() ?: "—"),
+                style = MaterialTheme.typography.bodySmall, color = tint)
             Text(stringResource(if (incoming) R.string.dashboard_received else R.string.dashboard_sent) +
                 "  " + (total?.toTrafficString() ?: "—"), style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant)
         }
+    }
+}
+
+@Composable
+private fun TrafficGraph(history: List<Long>, peak: Long?, tint: Color) {
+    Canvas(Modifier.fillMaxWidth().height(34.dp)) {
+        val bottom = size.height - 2.dp.toPx()
+        val step = size.width / (HISTORY_SIZE - 1)
+        drawLine(tint.copy(alpha = 0.24f), Offset(0f, bottom), Offset(size.width, bottom), 1.dp.toPx())
+        if (history.isEmpty()) return@Canvas
+        val scale = (peak ?: 0L).coerceAtLeast(1L).toFloat()
+        val start = size.width - (history.size - 1) * step
+        val line = Path()
+        var endY = bottom
+        history.forEachIndexed { index, value ->
+            endY = bottom - (bottom - 3.dp.toPx()) * (value / scale)
+            if (index == 0) line.moveTo(start, endY) else line.lineTo(start + index * step, endY)
+        }
+        drawPath(line, tint, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        line.lineTo(size.width, bottom)
+        line.lineTo(start, bottom)
+        line.close()
+        drawPath(line, Brush.verticalGradient(listOf(tint.copy(alpha = 0.30f), Color.Transparent)))
+        drawCircle(tint, 2.5.dp.toPx(), Offset(size.width, endY))
     }
 }

@@ -120,13 +120,19 @@ class MainViewModel(
     internal val dashboard = flow {
         var previous: TrafficReading? = null
         var session: TrafficReading? = null
+        var stats = DashboardStats()
         while (true) {
             val start = baseline.value
             if (session != start) previous = null
             session = start
             if (start != null) {
                 val now = readTraffic()
-                emit(dashboardStats(start, previous, now))
+                val sample = dashboardStats(start, previous, now)
+                stats = sample.copy(
+                    downloads = recentRates(stats.downloads, sample.download),
+                    uploads = recentRates(stats.uploads, sample.upload)
+                )
+                emit(stats)
                 previous = now
             } else {
                 emit(DashboardStats())
@@ -149,7 +155,13 @@ class MainViewModel(
         viewModelScope.launch(ioDispatcher) {
             val profile = guid?.let { dataSource.decodeServerConfig(it) }
             val name = profile?.let { it.remarks.ifBlank { it.configType.name } }.orEmpty()
-            _uiState.update { if (it.selectedGuid == guid) it.copy(serverName = name) else it }
+            val protocol = profile?.let(::serverProtocolDescription).orEmpty()
+            _uiState.update { state ->
+                if (state.selectedGuid != guid) return@update state
+                val group = state.groups.firstOrNull { it.id.isNotEmpty() && it.id == profile?.subscriptionId }
+                val details = listOf(protocol, group?.remarks.orEmpty()).filter { it.isNotBlank() }.joinToString(" · ")
+                state.copy(serverName = name, serverDetails = details)
+            }
         }
     }
 
@@ -845,7 +857,7 @@ class MainViewModel(
 
     fun updateSelectedGuid(guid: String) {
         dataSource.setSelectServer(guid)
-        _uiState.update { it.copy(selectedGuid = guid, serverName = "") }
+        _uiState.update { it.copy(selectedGuid = guid, serverName = "", serverDetails = "") }
         refreshServerName(guid)
     }
 

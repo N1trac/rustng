@@ -38,12 +38,12 @@ internal fun MainBottomBar(current: MainTab, onSelect: (MainTab) -> Unit) {
         contentAlignment = Alignment.Center
     ) {
         Surface(
-            modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth(),
+            modifier = Modifier.widthIn(max = 344.dp).fillMaxWidth(0.86f),
             shape = CircleShape,
             shadowElevation = 6.dp,
             color = colors.surfaceContainer
         ) {
-            Row(Modifier.selectableGroup().padding(horizontal = 10.dp, vertical = 7.dp)) {
+            Row(Modifier.selectableGroup().padding(horizontal = 7.dp, vertical = 6.dp)) {
                 MainTab.entries.forEach { tab ->
                     val active = tab == current
                     val indicator by animateColorAsState(
@@ -56,7 +56,7 @@ internal fun MainBottomBar(current: MainTab, onSelect: (MainTab) -> Unit) {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
-                        Box(Modifier.size(62.dp, 32.dp).background(indicator, CircleShape), Alignment.Center) {
+                        Box(Modifier.size(54.dp, 30.dp).background(indicator, CircleShape), Alignment.Center) {
                             Icon(painterResource(tab.icon), null, Modifier.size(22.dp),
                                 tint = if (active) colors.onPrimaryContainer else colors.onSurfaceVariant)
                         }

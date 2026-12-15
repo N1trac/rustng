@@ -12,4 +12,5 @@
     <string name="dashboard_duration">连接时长</string>
     <string name="dashboard_ping">延迟</string>
     <string name="dashboard_empty">暂无配置</string>
+    <string name="dashboard_peak">峰值  %1$s</string>
 </resources>

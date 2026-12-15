@@ -12,4 +12,5 @@
     <string name="dashboard_duration">مدة الاتصال</string>
     <string name="dashboard_ping">زمن الاستجابة</string>
     <string name="dashboard_empty">لا توجد ملفات تعريف</string>
+    <string name="dashboard_peak">الذروة  %1$s</string>
 </resources>

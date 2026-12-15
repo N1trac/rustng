@@ -12,4 +12,5 @@
     <string name="dashboard_duration">Время подключения</string>
     <string name="dashboard_ping">Пинг</string>
     <string name="dashboard_empty">Нет профилей</string>
+    <string name="dashboard_peak">Пик  %1$s</string>
 </resources>

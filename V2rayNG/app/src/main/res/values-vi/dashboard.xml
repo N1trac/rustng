@@ -12,4 +12,5 @@
     <string name="dashboard_duration">Thời gian kết nối</string>
     <string name="dashboard_ping">Độ trễ</string>
     <string name="dashboard_empty">Chưa có cấu hình</string>
+    <string name="dashboard_peak">Đỉnh  %1$s</string>
 </resources>

@@ -12,4 +12,5 @@
     <string name="dashboard_duration">Bağlantı müddəti</string>
     <string name="dashboard_ping">Gecikmə</string>
     <string name="dashboard_empty">Profil yoxdur</string>
+    <string name="dashboard_peak">Zirvə  %1$s</string>
 </resources>

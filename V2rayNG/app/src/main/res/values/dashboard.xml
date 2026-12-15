@@ -12,4 +12,5 @@
     <string name="dashboard_duration">Connection time</string>
     <string name="dashboard_ping">Ping</string>
     <string name="dashboard_empty">No profiles yet</string>
+    <string name="dashboard_peak">Peak  %1$s</string>
 </resources>

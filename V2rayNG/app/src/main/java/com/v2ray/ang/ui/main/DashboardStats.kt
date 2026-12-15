@@ -4,6 +4,11 @@ import java.util.Locale
 
 internal data class TrafficReading(val time: Long, val rx: Long, val tx: Long)
 
+internal const val HISTORY_SIZE = 30
+
+internal fun recentRates(history: List<Long>, rate: Long?): List<Long> =
+    if (rate == null) emptyList() else history.takeLast(HISTORY_SIZE - 1) + rate
+
 // Estimate a pre-existing session from the foreground notification's original timestamp.
 internal fun sessionStart(elapsed: Long, wallTime: Long, postedAt: Long?): Long {
     if (postedAt == null || postedAt <= 0L || postedAt > wallTime) return elapsed
@@ -17,6 +22,8 @@ internal data class DashboardStats(
     val sent: Long? = 0,
     val download: Long? = 0,
     val upload: Long? = 0,
+    val downloads: List<Long> = emptyList(),
+    val uploads: List<Long> = emptyList(),
 ) {
     val timer: String get() = String.format(Locale.ROOT, "%02d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
 }

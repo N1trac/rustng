@@ -21,6 +21,7 @@ data class MainUiState(
     val selectedGroupId: String = "",
     val selectedGuid: String? = null,
     val serverName: String = "",
+    val serverDetails: String = "",
     val connecting: Boolean = false,
     val isRunning: Boolean = false,
     val isTesting: Boolean = false,

@@ -191,7 +191,7 @@ fun MainScreen(
         Box(Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding).imePadding()) {
             screenStates.SaveableStateProvider(tab.name) {
                 when (tab) {
-                    MainTab.Home -> MainHome(uiState, mainViewModel, onAction) { tab = MainTab.Subscriptions }
+                    MainTab.Home -> MainHome(uiState, mainViewModel, onAction, onNavigate) { tab = MainTab.Subscriptions }
                     MainTab.Settings -> MainNavigationMenu(onNavigate)
                     MainTab.Subscriptions -> Column(Modifier.fillMaxSize()) {
                         Surface(
