@@ -67,24 +67,21 @@ internal fun MainHome(
     })
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val diameter = (maxHeight * 0.30f).coerceIn(148.dp, 220.dp).coerceAtMost(maxWidth * 0.72f)
+        val scannerHeight = 56.dp
+        FilledTonalIconButton(
+            onClick = { onAction(MainAction.ImportQRcode) },
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 12.dp)
+        ) {
+            Icon(painterResource(R.drawable.ic_scan_24dp), stringResource(R.string.menu_item_import_config_qrcode))
+        }
         Column(
             Modifier.widthIn(max = 540.dp).fillMaxHeight().fillMaxWidth()
-                .verticalScroll(rememberScrollState()).heightIn(min = maxHeight)
+                .padding(top = scannerHeight)
+                .verticalScroll(rememberScrollState()).heightIn(min = (maxHeight - scannerHeight).coerceAtLeast(0.dp))
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)
         ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.weight(1f).padding(start = 4.dp), fontWeight = FontWeight.SemiBold)
-                IconButton(onClick = { onAction(MainAction.ImportClipboard) }) {
-                    Icon(painterResource(R.drawable.ic_copy), stringResource(R.string.menu_item_import_config_clipboard),
-                        Modifier.size(22.dp))
-                }
-                FilledTonalIconButton(onClick = { onAction(MainAction.ImportQRcode) }) {
-                    Icon(painterResource(R.drawable.ic_scan_24dp), stringResource(R.string.menu_item_import_config_qrcode))
-                }
-            }
             Box(Modifier.size(diameter), contentAlignment = Alignment.Center) {
                 val interaction = remember { MutableInteractionSource() }
                 val pressed by interaction.collectIsPressedAsState()
