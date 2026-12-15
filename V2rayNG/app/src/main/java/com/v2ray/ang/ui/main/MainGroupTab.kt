@@ -45,7 +45,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.dto.GroupMapItem
-import com.v2ray.ang.dto.entities.ServersCache
 import kotlinx.coroutines.flow.StateFlow
 
 private val TAB_BAR_PADDING = 12.dp
@@ -80,13 +79,13 @@ fun GroupTabBar(
             EqualOrNaturalTabsLayout(availablePx = availablePx) {
                 groups.forEachIndexed { index, group ->
                     key(group.id) {
-                        val serverFlow = remember(group.id, mainViewModel) {
-                            mainViewModel.serversForGroup(group.id)
+                        val countFlow = remember(group.id, mainViewModel) {
+                            mainViewModel.serverCountForGroup(group.id)
                         }
                         GroupTabItem(
                             group = group,
                             selected = index == selectedIndex,
-                            serverFlow = serverFlow,
+                            countFlow = countFlow,
                             onClick = { onTabClick(index) }
                         )
                     }
@@ -144,12 +143,12 @@ private fun EqualOrNaturalTabsLayout(
 private fun GroupTabItem(
     group: GroupMapItem,
     selected: Boolean,
-    serverFlow: StateFlow<List<ServersCache>>,
+    countFlow: StateFlow<Int>,
     onClick: () -> Unit
 ) {
-    val servers by serverFlow.collectAsStateWithLifecycle()
+    val serverCount by countFlow.collectAsStateWithLifecycle()
     // The default group (empty id) never showed a count.
-    val count = if (group.id.isEmpty()) 0 else servers.size
+    val count = if (group.id.isEmpty()) 0 else serverCount
     val colors = MaterialTheme.colorScheme
     val bringIntoView = remember { BringIntoViewRequester() }
     var size by remember { mutableStateOf(IntSize.Zero) }

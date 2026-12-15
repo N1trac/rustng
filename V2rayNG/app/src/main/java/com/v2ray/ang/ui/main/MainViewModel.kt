@@ -21,7 +21,6 @@ import com.v2ray.ang.dto.entities.ServersCache
 import com.v2ray.ang.dto.entities.SubscriptionCache
 import com.v2ray.ang.extension.delay
 import com.v2ray.ang.extension.isComplexType
-import com.v2ray.ang.extension.matchesPattern
 import com.v2ray.ang.extension.moveItem
 import com.v2ray.ang.handler.SubscriptionInfoParser
 import com.v2ray.ang.ui.base.BaseViewModel
@@ -48,7 +47,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
-import java.util.regex.PatternSyntaxException
 
 private fun applyTestDelayResults(
     servers: List<ServersCache>,
@@ -172,9 +170,9 @@ class MainViewModel(
 
     // ---------- Groups & cache ----------
     private val cacheMutex = Mutex()
-    private val groupDataCache = mutableMapOf<String, List<ServersCache>>()
+    private val groupDataCache = mutableMapOf<String, ServerGroupUiState>()
     private val groupUiFlows = ConcurrentHashMap<String, MutableStateFlow<ServerGroupUiState>>()
-    private val groupServerFlows = ConcurrentHashMap<String, StateFlow<List<ServersCache>>>()
+    private val groupCountFlows = ConcurrentHashMap<String, StateFlow<Int>>()
     private val groupLoadMutexes = ConcurrentHashMap<String, Mutex>()
     private val serverOrderPersistenceJobs = mutableMapOf<String, Job>()
 
@@ -279,23 +277,25 @@ class MainViewModel(
         if (pendingTestResults.isEmpty()) return
         if (testRequests.bulk?.id != request.id) return
 
-        val updates = cacheMutex.withLock {
-            val drained = pendingTestResults.toMap()
-            pendingTestResults.clear()
-            groupDataCache[request.groupId]?.let { cached ->
-                groupDataCache[request.groupId] = applyTestDelayResults(cached, drained)
+        val updates = pendingTestResults.toMap()
+        pendingTestResults.clear()
+        withContext(defaultDispatcher) {
+            cacheMutex.withLock {
+                if (testRequests.bulk?.id != request.id) return@withLock
+                val cached = groupDataCache[request.groupId]
+                val updated = cached?.withDelays(updates)
+                if (updated != null) groupDataCache[request.groupId] = updated
+                mutableServerGroupState(request.groupId).update { current ->
+                    if (current === cached && updated != null) updated else current.withDelays(updates)
+                }
             }
-            drained
-        }
-        if (updates.isEmpty()) return
-        if (testRequests.bulk?.id != request.id) return
-        mutableServerGroupState(request.groupId).update { current ->
-            current.copy(
-                servers = applyTestDelayResults(current.servers, updates),
-                rows = applyTestDelayResultsToRows(current.rows, updates),
-            )
         }
     }
+
+    private fun ServerGroupUiState.withDelays(updates: Map<String, Long>) = ServerGroupUiState(
+        servers = applyTestDelayResults(servers, updates),
+        rows = applyTestDelayResultsToRows(rows, updates),
+    )
 
     internal fun formatStatus(status: MainStatus): String = when (status) {
         MainStatus.Disconnected -> dataSource.getString(R.string.connection_not_connected)
@@ -329,15 +329,15 @@ class MainViewModel(
     }
 
     // ---------- Public state accessors ----------
-    fun serversForGroup(groupId: String): StateFlow<List<ServersCache>> =
-        groupServerFlows.computeIfAbsent(groupId) {
+    fun serverCountForGroup(groupId: String): StateFlow<Int> =
+        groupCountFlows.computeIfAbsent(groupId) {
             val groupState = mutableServerGroupState(groupId)
             groupState
-                .map { it.servers }
+                .map { it.servers.size }
                 .stateIn(
                     scope = viewModelScope,
                     started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000),
-                    initialValue = groupState.value.servers,
+                    initialValue = groupState.value.servers.size,
                 )
         }
 
@@ -430,7 +430,7 @@ class MainViewModel(
             val affiliation = dataSource.decodeAffiliationInfo(guid)
             ServersCache(
                 guid = guid,
-                profile = profile.copy(),
+                profile = profile,
                 testDelayMillis = affiliation?.testDelayMillis ?: 0L
             )
         }
@@ -438,42 +438,25 @@ class MainViewModel(
     private suspend fun loadGroup(
         groupId: String,
         forceRefresh: Boolean = false
-    ): List<ServersCache> {
+    ): ServerGroupUiState {
         val loadMutex = groupLoadMutexes.computeIfAbsent(groupId) { Mutex() }
         return loadMutex.withLock {
-            if (!forceRefresh) {
-                cacheMutex.withLock { groupDataCache[groupId]?.let { return@withLock it } }
+            cachedGroup(groupDataCache, cacheMutex, groupId, forceRefresh) {
+                val servers = buildServersCache(dataSource.getServerGuidList(groupId))
+                ServerGroupUiState(servers, buildServerRows(groupId, servers))
             }
-            val servers = buildServersCache(dataSource.getServerGuidList(groupId))
-            currentCoroutineContext().ensureActive()
-            cacheMutex.withLock { groupDataCache[groupId] = servers }
-            servers
         }
     }
 
-    private fun applyKeywordFilter(servers: List<ServersCache>): List<ServersCache> {
-        val keyword = keywordFilter.trim()
-        if (keyword.isEmpty()) return servers
-        val regex = try {
-            Regex(keyword, RegexOption.IGNORE_CASE)
-        } catch (_: PatternSyntaxException) {
-            return servers
+    private suspend fun updateGroupUi(groupId: String, group: ServerGroupUiState) {
+        val query = keywordFilter
+        val visible = group.filtered(query)
+        currentCoroutineContext().ensureActive()
+        cacheMutex.withLock {
+            if (groupDataCache[groupId] === group && query == keywordFilter) {
+                mutableServerGroupState(groupId).value = visible
+            }
         }
-        return servers.filter { cache ->
-            val profile = cache.profile
-            profile.remarks.matchesPattern(regex, keyword) ||
-                    profile.description.orEmpty().matchesPattern(regex, keyword) ||
-                    profile.server.orEmpty().matchesPattern(regex, keyword) ||
-                    profile.configType.name.matchesPattern(regex, keyword)
-        }
-    }
-
-    private fun updateGroupUi(groupId: String, servers: List<ServersCache>) {
-        val filteredServers = applyKeywordFilter(servers)
-        mutableServerGroupState(groupId).value = ServerGroupUiState(
-            servers = filteredServers,
-            rows = buildServerRows(groupId, filteredServers)
-        )
     }
 
     private fun buildServerRows(groupId: String, servers: List<ServersCache>): List<ServerRowUiModel> {
@@ -545,7 +528,7 @@ class MainViewModel(
                 val selectedGroup = resolveSelectedGroup(groups)
                 val validIds = groups.mapTo(HashSet()) { it.id }
                 groupUiFlows.keys.removeAll { it !in validIds }
-                groupServerFlows.keys.removeAll { it !in validIds }
+                groupCountFlows.keys.removeAll { it !in validIds }
                 groupLoadMutexes.keys.removeAll { it !in validIds }
 
                 _uiState.update {
@@ -885,14 +868,14 @@ class MainViewModel(
         if (!servers.moveItem(fromPosition, toPosition)) return
         val rows = groupState.rows.toMutableList()
         rows.moveItem(fromPosition, toPosition)
-        val guids = servers.map { it.guid }
-        mutableServerGroupState(groupId).value = ServerGroupUiState(servers, rows)
+        val reordered = ServerGroupUiState(servers, rows)
+        mutableServerGroupState(groupId).value = reordered
         // A drag emits several moves; serialize writes so an older order cannot overwrite a newer one.
         val previousPersistenceJob = serverOrderPersistenceJobs[groupId]
         serverOrderPersistenceJobs[groupId] = viewModelScope.launch(ioDispatcher) {
             previousPersistenceJob?.join()
-            dataSource.encodeServerList(guids, groupId)
-            cacheMutex.withLock { groupDataCache[groupId] = servers }
+            dataSource.encodeServerList(servers.map { it.guid }, groupId)
+            cacheMutex.withLock { groupDataCache[groupId] = reordered }
         }
     }
 
@@ -953,13 +936,10 @@ class MainViewModel(
         bulkTestJob = viewModelScope.launch {
             withContext(ioDispatcher) {
                 dataSource.clearAllTestDelayResults(serverGuids)
-                val resetGuids = serverGuids.toHashSet()
+                val reset = serverGuids.associateWith { 0L }
                 cacheMutex.withLock {
                     groupDataCache[groupId]?.let { cached ->
-                        groupDataCache[groupId] = cached.map { server ->
-                            if (server.guid !in resetGuids || server.testDelayMillis == 0L) server
-                            else server.copy(testDelayMillis = 0L)
-                        }
+                        groupDataCache[groupId] = cached.withDelays(reset)
                     }
                 }
             }
