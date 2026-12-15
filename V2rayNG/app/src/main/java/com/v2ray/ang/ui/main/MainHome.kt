@@ -1,6 +1,13 @@
 package com.v2ray.ang.ui.main
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -11,7 +18,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -22,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.res.painterResource
@@ -76,12 +86,42 @@ internal fun MainHome(
                 }
             }
             Box(Modifier.size(diameter), contentAlignment = Alignment.Center) {
+                val interaction = remember { MutableInteractionSource() }
+                val pressed by interaction.collectIsPressedAsState()
+                val buttonScale = animateFloatAsState(
+                    targetValue = when {
+                        pressed -> 0.91f
+                        state.connecting -> 0.95f
+                        state.isRunning -> 1f
+                        else -> 0.98f
+                    },
+                    animationSpec = spring(dampingRatio = 0.63f, stiffness = 520f),
+                    label = "Power button press"
+                )
+                // Initial composition of an already active connection must not replay the pulse.
+                val pulse = remember { Animatable(if (state.isRunning) 1f else 0f) }
+                LaunchedEffect(state.isRunning) {
+                    if (!state.isRunning) pulse.snapTo(0f)
+                    else if (pulse.value < 1f) pulse.animateTo(1f, tween(720))
+                }
                 val accent by animateColorAsState(
-                    if (state.isRunning) colors.primary else colors.primaryContainer, label = "power"
+                    if (state.isRunning) colors.primary else colors.primaryContainer,
+                    animationSpec = tween(260), label = "power"
+                )
+                val powerTint by animateColorAsState(
+                    if (state.isRunning) colors.onPrimary else colors.onPrimaryContainer,
+                    animationSpec = tween(260), label = "Power icon"
                 )
                 Canvas(Modifier.fillMaxSize()) {
                     val radius = size.minDimension / 2
                     drawCircle(colors.primary.copy(alpha = 0.07f), radius * 0.9f)
+                    if (state.isRunning && pulse.value < 1f) {
+                        drawCircle(
+                            colors.primary.copy(alpha = 0.42f * (1f - pulse.value)),
+                            radius * (0.74f + 0.24f * pulse.value),
+                            style = Stroke(5.dp.toPx() * (1f - pulse.value) + 1.dp.toPx())
+                        )
+                    }
                     repeat(60) { index ->
                         rotate(index * 6f) {
                             val major = index % 5 == 0
@@ -102,10 +142,14 @@ internal fun MainHome(
                         else onAction(MainAction.ToggleService)
                     },
                     enabled = !state.connecting,
+                    interactionSource = interaction,
                     shape = CircleShape,
                     color = accent,
                     shadowElevation = if (state.isRunning) 5.dp else 1.dp,
-                    modifier = Modifier.fillMaxSize(0.74f).semantics { stateDescription = statusText }
+                    modifier = Modifier.fillMaxSize(0.74f).graphicsLayer {
+                        scaleX = buttonScale.value
+                        scaleY = buttonScale.value
+                    }.semantics { stateDescription = statusText }
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(painterResource(R.drawable.ic_dashboard_power),
@@ -115,12 +159,16 @@ internal fun MainHome(
                                 else -> R.string.acc_start
                             }),
                             Modifier.fillMaxSize(0.45f),
-                            tint = if (state.isRunning) colors.onPrimary else colors.onPrimaryContainer)
+                            tint = powerTint)
                     }
                 }
             }
-            Text(statusText, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold,
-                color = if (state.isRunning) colors.primary else colors.onSurface)
+            Crossfade(statusText, animationSpec = tween(180), label = "Connection status") { text ->
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Text(text, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold,
+                        color = if (state.isRunning) colors.primary else colors.onSurface)
+                }
+            }
             Row(
                 Modifier.background(colors.surfaceContainerHigh, CircleShape)
                     .padding(horizontal = 14.dp, vertical = 6.dp).semantics(mergeDescendants = true) {},
@@ -227,18 +275,29 @@ private fun TrafficCard(modifier: Modifier, incoming: Boolean, speed: Long?, tot
 
 @Composable
 private fun TrafficGraph(history: List<Long>, peak: Long?, tint: Color) {
+    val scroll = remember(history) { Animatable(if (history.size > 1) 0f else 1f) }
+    LaunchedEffect(scroll) {
+        if (scroll.value < 1f) scroll.animateTo(1f, tween(340))
+    }
     Canvas(Modifier.fillMaxWidth().height(34.dp)) {
         val bottom = size.height - 2.dp.toPx()
         val step = size.width / (HISTORY_SIZE - 1)
         drawLine(tint.copy(alpha = 0.24f), Offset(0f, bottom), Offset(size.width, bottom), 1.dp.toPx())
         if (history.isEmpty()) return@Canvas
         val scale = (peak ?: 0L).coerceAtLeast(1L).toFloat()
-        val start = size.width - (history.size - 1) * step
+        val progress = scroll.value
+        val start = size.width - (history.size - 2 + progress) * step
         val line = Path()
         var endY = bottom
         history.forEachIndexed { index, value ->
-            endY = bottom - (bottom - 3.dp.toPx()) * (value / scale)
-            if (index == 0) line.moveTo(start, endY) else line.lineTo(start + index * step, endY)
+            val y = bottom - (bottom - 3.dp.toPx()) * (value / scale)
+            if (index == history.lastIndex && index > 0) {
+                endY += (y - endY) * progress
+                line.lineTo(size.width, endY)
+            } else {
+                endY = y
+                if (index == 0) line.moveTo(start, endY) else line.lineTo(start + index * step, endY)
+            }
         }
         drawPath(line, tint, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         line.lineTo(size.width, bottom)

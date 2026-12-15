@@ -1,6 +1,13 @@
 package com.v2ray.ang.ui.main
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -31,6 +38,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.dto.entities.ProfileItem
@@ -54,7 +64,6 @@ fun MainScreen(
     val shareQRCodeBitmap = uiState.shareQRCodeBitmap
 
     var tab by rememberSaveable { mutableStateOf(MainTab.Home) }
-    val screenStates = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val scope = rememberCoroutineScope()
     var showSearch by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -151,36 +160,37 @@ fun MainScreen(
         if (showSearch) closeSearch() else tab = MainTab.Home
     }
 
+    val subscriptionsBar: @Composable () -> Unit = {
+        MainTopBar(
+            isLoading = isLoading,
+            showSearch = showSearch,
+            searchQuery = searchQuery,
+            onSearchQueryChange = { query: String ->
+                searchQuery = query
+                onAction(MainAction.Search(query))
+            },
+            onSearchClose = closeSearch,
+            onSearchToggle = { show: Boolean -> showSearch = show },
+            onAction = onAction,
+            onMoreMenuAction = { action ->
+                when (action) {
+                    MainMoreMenuAction.RestartService -> onAction(MainAction.RestartService)
+                    MainMoreMenuAction.DeleteAll -> showDelAllConfirm = true
+                    MainMoreMenuAction.DeleteDuplicate -> showDelDuplicateConfirm = true
+                    MainMoreMenuAction.DeleteInvalid -> showDelInvalidConfirm = true
+                    MainMoreMenuAction.ExportAll -> onAction(MainAction.ExportAll)
+                    MainMoreMenuAction.LocateSelected -> onAction(MainAction.LocateSelectedServer)
+                    MainMoreMenuAction.SortByTestResults -> onAction(MainAction.SortByTestResults)
+                    MainMoreMenuAction.TestAll -> onAction(MainAction.TestAllServers)
+                    MainMoreMenuAction.TestAllRealPing -> onAction(MainAction.TestRealAllServers)
+                    MainMoreMenuAction.UpdateSubscriptions -> onAction(MainAction.UpdateSubscriptions)
+                }
+            }
+        )
+    }
+
     Scaffold(
         contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
-        topBar = {
-            if (tab == MainTab.Subscriptions) MainTopBar(
-                isLoading = isLoading,
-                showSearch = showSearch,
-                searchQuery = searchQuery,
-                onSearchQueryChange = { query: String ->
-                    searchQuery = query
-                    onAction(MainAction.Search(query))
-                },
-                onSearchClose = closeSearch,
-                onSearchToggle = { show: Boolean -> showSearch = show },
-                onAction = onAction,
-                onMoreMenuAction = { action ->
-                    when (action) {
-                        MainMoreMenuAction.RestartService -> onAction(MainAction.RestartService)
-                        MainMoreMenuAction.DeleteAll -> showDelAllConfirm = true
-                        MainMoreMenuAction.DeleteDuplicate -> showDelDuplicateConfirm = true
-                        MainMoreMenuAction.DeleteInvalid -> showDelInvalidConfirm = true
-                        MainMoreMenuAction.ExportAll -> onAction(MainAction.ExportAll)
-                        MainMoreMenuAction.LocateSelected -> onAction(MainAction.LocateSelectedServer)
-                        MainMoreMenuAction.SortByTestResults -> onAction(MainAction.SortByTestResults)
-                        MainMoreMenuAction.TestAll -> onAction(MainAction.TestAllServers)
-                        MainMoreMenuAction.TestAllRealPing -> onAction(MainAction.TestRealAllServers)
-                        MainMoreMenuAction.UpdateSubscriptions -> onAction(MainAction.UpdateSubscriptions)
-                    }
-                }
-            )
-        },
         bottomBar = {
             MainBottomBar(tab) { target ->
                 if (target != tab && showSearch) closeSearch()
@@ -189,11 +199,12 @@ fun MainScreen(
         }
     ) { innerPadding ->
         Box(Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding).imePadding()) {
-            screenStates.SaveableStateProvider(tab.name) {
-                when (tab) {
+            TabTransition(tab) { destination ->
+                when (destination) {
                     MainTab.Home -> MainHome(uiState, mainViewModel, onAction, onNavigate) { tab = MainTab.Subscriptions }
                     MainTab.Settings -> MainNavigationMenu(onNavigate)
                     MainTab.Subscriptions -> Column(Modifier.fillMaxSize()) {
+                        subscriptionsBar()
                         Surface(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
                             color = MaterialTheme.colorScheme.secondaryContainer,
@@ -270,5 +281,26 @@ fun MainScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun TabTransition(tab: MainTab, content: @Composable (MainTab) -> Unit) {
+    val screenStates = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+    val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
+    AnimatedContent(
+        targetState = tab,
+        modifier = Modifier.fillMaxSize().clipToBounds(),
+        transitionSpec = {
+            val sign = if (targetState.ordinal > initialState.ordinal) direction else -direction
+            val enter = fadeIn(tween(190, delayMillis = 45)) +
+                slideInHorizontally(tween(265)) { sign * it / 10 }
+            val exit = fadeOut(tween(110)) +
+                slideOutHorizontally(tween(170)) { -sign * it / 16 }
+            enter togetherWith exit
+        },
+        label = "Main screen"
+    ) { page ->
+        screenStates.SaveableStateProvider(page.name) { content(page) }
     }
 }
