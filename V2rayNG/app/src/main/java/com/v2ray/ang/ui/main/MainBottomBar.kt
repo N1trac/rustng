@@ -11,7 +11,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -25,8 +24,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.LayoutDirection
 import com.v2ray.ang.R
@@ -62,7 +59,7 @@ internal fun MainBottomBar(current: MainTab, onSelect: (MainTab) -> Unit) {
                 val width = minOf(slot, 54.dp.toPx())
                 drawRoundRect(
                     color = colors.primaryContainer,
-                    topLeft = Offset(x - width / 2f, 3.dp.toPx()),
+                    topLeft = Offset(x - width / 2f, size.height / 2f - 15.dp.toPx()),
                     size = Size(width, 30.dp.toPx()),
                     cornerRadius = CornerRadius(15.dp.toPx())
                 )
@@ -77,23 +74,20 @@ internal fun MainBottomBar(current: MainTab, onSelect: (MainTab) -> Unit) {
                         if (active) 1.08f else 0.96f,
                         animationSpec = spring(dampingRatio = 0.65f, stiffness = 600f), label = "Tab icon size"
                     )
-                    Column(
-                        Modifier.weight(1f).clip(CircleShape)
-                            .selectable(active, role = Role.Tab, onClick = { onSelect(tab) })
-                            .padding(vertical = 3.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    Box(
+                        Modifier.weight(1f).height(48.dp).clip(CircleShape)
+                            .selectable(active, role = Role.Tab, onClick = { onSelect(tab) }),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Box(Modifier.size(54.dp, 30.dp), Alignment.Center) {
-                            Icon(painterResource(tab.icon), null, Modifier.size(22.dp).graphicsLayer {
+                        Icon(
+                            painter = painterResource(tab.icon),
+                            contentDescription = stringResource(tab.label),
+                            modifier = Modifier.size(22.dp).graphicsLayer {
                                 scaleX = scale.value
                                 scaleY = scale.value
-                            }, tint = tint)
-                        }
-                        Text(stringResource(tab.label), style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                            color = if (active) colors.primary else colors.onSurfaceVariant,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            },
+                            tint = tint
+                        )
                     }
                 }
             }
