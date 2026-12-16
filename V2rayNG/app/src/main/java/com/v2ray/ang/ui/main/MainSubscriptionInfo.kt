@@ -144,7 +144,7 @@ internal fun SubscriptionInfoCard(
                     .padding(end = 8.dp)
                     .semantics(mergeDescendants = true) {}
             ) {
-                StatsRow(model)
+                SubscriptionStatsRow(model)
                 model.trafficFraction?.let { fraction ->
                     Spacer(Modifier.height(4.dp))
                     LinearProgressIndicator(
@@ -171,7 +171,7 @@ private fun CardIconButton(iconRes: Int, contentDescription: String, onClick: ()
 }
 
 @Composable
-private fun StatsRow(model: SubscriptionInfoUiModel) {
+internal fun SubscriptionStatsRow(model: SubscriptionInfoUiModel) {
     val totalText = if (model.totalBytes > 0L) {
         model.totalBytes.toTrafficString()
     } else {

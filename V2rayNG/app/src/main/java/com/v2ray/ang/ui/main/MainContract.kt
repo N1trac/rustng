@@ -20,6 +20,7 @@ data class MainUiState(
     val groups: List<GroupMapItem> = emptyList(),
     val selectedGroupId: String = "",
     val selectedGuid: String? = null,
+    val activeSubscriptionId: String? = null,
     val serverName: String = "",
     val serverDetails: String = "",
     val connecting: Boolean = false,
@@ -36,6 +37,9 @@ data class MainUiState(
  * All possible user interaction intents
  */
 sealed interface MainAction {
+    data class ToggleFavorite(val guid: String) : MainAction
+    data class SetServerOrder(val order: ServerOrder) : MainAction
+    data object ToggleCompact : MainAction
     data object Initialize : MainAction
     data object RefreshGroups : MainAction
     data object ToggleService : MainAction

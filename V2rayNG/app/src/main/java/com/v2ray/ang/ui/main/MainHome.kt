@@ -152,7 +152,7 @@ internal fun MainHome(
                         Icon(painterResource(R.drawable.ic_dashboard_power),
                             stringResource(when {
                                 state.isRunning -> R.string.acc_stop
-                                state.selectedGuid.isNullOrBlank() -> R.string.title_file_chooser
+                                state.selectedGuid.isNullOrBlank() -> R.string.rust_choose
                                 else -> R.string.acc_start
                             }),
                             Modifier.fillMaxSize(0.45f),
@@ -216,6 +216,21 @@ internal fun MainHome(
                                 else stringResource(R.string.dashboard_ping), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
+                    state.groups.firstOrNull { it.id == state.activeSubscriptionId }?.usageInfo?.let { info ->
+                        if (info.total > 0 || info.expire > 0 || info.used > 0) {
+                            val usage = remember(info) { buildSubscriptionInfoUiModel(info, System.currentTimeMillis()) }
+                            Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                SubscriptionStatsRow(usage)
+                                usage.trafficFraction?.let { fraction ->
+                                    LinearProgressIndicator(
+                                        progress = { fraction },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        color = if (usage.trafficLow) colors.error else colors.primary
+                                    )
+                                }
+                            }
+                        }
+                    }
                     if (state.status !is MainStatus.Disconnected && state.status !is MainStatus.Connected) {
                         Text(model.formatStatus(state.status), Modifier.padding(8.dp),
                             style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
@@ -257,7 +272,7 @@ private fun TrafficCard(modifier: Modifier, incoming: Boolean, speed: Long?, tot
                 Text(stringResource(if (incoming) R.string.dashboard_download else R.string.dashboard_upload),
                     style = MaterialTheme.typography.labelLarge, color = tint)
             }
-            Text(speed?.toSpeedString() ?: "—", style = MaterialTheme.typography.titleLarge,
+            Text(speed?.toSpeedString() ?: "—", style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
                 fontWeight = FontWeight.SemiBold)
             val peak = history.maxOrNull()
             TrafficGraph(history, peak, tint)

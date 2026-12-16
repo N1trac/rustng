@@ -13,4 +13,13 @@
     <string name="dashboard_ping">پینگ</string>
     <string name="dashboard_empty">هنوز نمایه‌ای نیست</string>
     <string name="dashboard_peak">اوج  %1$s</string>
+    <string name="rust_manual">ترتیب دستی</string>
+    <string name="rust_favorites">علاقه‌مندی‌ها در ابتدا</string>
+    <string name="rust_name">بر اساس نام</string>
+    <string name="rust_compact">فهرست فشرده</string>
+    <string name="rust_display">گزینه‌های فهرست</string>
+    <string name="rust_pin">افزودن به علاقه‌مندی‌ها</string>
+    <string name="rust_unpin">حذف از علاقه‌مندی‌ها</string>
+    <string name="rust_none">نتیجه‌ای یافت نشد</string>
+    <string name="rust_choose">انتخاب سرور</string>
 </resources>

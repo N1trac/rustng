@@ -13,4 +13,13 @@
     <string name="dashboard_ping">延遲</string>
     <string name="dashboard_empty">尚無設定檔</string>
     <string name="dashboard_peak">峰值  %1$s</string>
+    <string name="rust_manual">手動排序</string>
+    <string name="rust_favorites">收藏優先</string>
+    <string name="rust_name">依名稱</string>
+    <string name="rust_compact">精簡清單</string>
+    <string name="rust_display">清單選項</string>
+    <string name="rust_pin">加入收藏</string>
+    <string name="rust_unpin">取消收藏</string>
+    <string name="rust_none">沒有符合項目</string>
+    <string name="rust_choose">選擇伺服器</string>
 </resources>

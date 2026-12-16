@@ -154,7 +154,7 @@ fun resolveDarkTheme(): Boolean {
     val mode by ThemeManager.themeMode.collectAsState()
     return when (mode) {
         "1" -> false
-        "2" -> true
+        "2", "3" -> true
         else -> isSystemInDarkTheme()
     }
 }
@@ -168,7 +168,8 @@ fun AppTheme(
 ) {
     val dynamicColor by ThemeManager.dynamicColorEnabled.collectAsState()
     val context = LocalContext.current
-    val colorScheme = when {
+    val mode by ThemeManager.themeMode.collectAsState()
+    val palette = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
@@ -176,6 +177,11 @@ fun AppTheme(
         darkTheme -> DarkColor
         else -> LightColor
     }
+    val colorScheme = if (mode == "3" && darkTheme) {
+        palette.copy(background = Color.Black, surface = Color.Black, surfaceDim = Color.Black,
+            surfaceContainerLowest = Color.Black, surfaceContainerLow = Color(0xFF101010),
+            surfaceContainer = Color(0xFF171717), surfaceContainerHigh = Color(0xFF202020))
+    } else palette
     val snackbarController = rememberAppSnackbarController()
 
     val view = LocalView.current

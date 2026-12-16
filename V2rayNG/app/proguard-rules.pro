@@ -19,3 +19,18 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+# Native bindings resolve names at runtime. Persisted Gson fields must survive upgrades.
+-keepattributes Signature,InnerClasses,EnclosingMethod,*Annotation*
+-keep class go.** { *; }
+-keep class libv2ray.** { *; }
+-keep class com.sun.jna.** { *; }
+-keep class com.v2ray.ang.rustcore.** { *; }
+-keep class com.v2ray.ang.dto.** { *; }
+-keep class com.v2ray.ang.enums.** { *; }
+-keepclassmembers class com.v2ray.ang.** { <fields>; }
+
+# JNA desktop-only AWT helpers are never called on Android.
+-dontwarn java.awt.Component
+-dontwarn java.awt.GraphicsEnvironment
+-dontwarn java.awt.HeadlessException
+-dontwarn java.awt.Window

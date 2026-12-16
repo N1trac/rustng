@@ -84,11 +84,12 @@ fun GroupPagerPage(
     onOpenLink: (String) -> Unit,
     contentPadding: PaddingValues
 ) {
-    val groupStateFlow = remember(groupId) {
-        mainViewModel.serverGroupState(groupId)
-    }
-    val groupState by groupStateFlow.collectAsStateWithLifecycle()
-    val canReorder = groupId.isNotEmpty() && searchQuery.isEmpty()
+    val rowsFlow = remember(groupId, mainViewModel) { mainViewModel.visibleServers(groupId) }
+    val visible by rowsFlow.collectAsStateWithLifecycle(initialValue = null)
+    val groupState = visible ?: return
+    val display = groupState.display
+    val canReorder = groupId.isNotEmpty() && searchQuery.isEmpty() &&
+        display.order == ServerOrder.Manual && !display.compact
     val actions = remember(
         onSelectServer,
         onEditServer,
@@ -97,6 +98,7 @@ fun GroupPagerPage(
         onRemoveServer,
     ) {
         ServerRowActions(
+            favorite = { mainViewModel.onAction(MainAction.ToggleFavorite(it)) },
             select = onSelectServer,
             edit = onEditServer,
             share = onShareServer,
@@ -121,11 +123,12 @@ fun GroupPagerPage(
 
     Box(Modifier.fillMaxSize()) {
         if (groupState.rows.isEmpty()) {
-            Text(stringResource(R.string.dashboard_empty), style = MaterialTheme.typography.titleMedium,
+            Text(stringResource(if (searchQuery.isBlank()) R.string.dashboard_empty else R.string.rust_none), style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.Center))
         }
         ServerListPage(
             rows = groupState.rows,
+            display = display,
             selectedGuid = selectedGuid,
             locateTarget = locateTarget?.takeIf { it.groupId == groupId },
             canReorder = canReorder,
@@ -155,6 +158,7 @@ fun GroupPagerPage(
 }
 
 private class ServerRowActions(
+    val favorite: (String) -> Unit,
     val select: (String) -> Unit,
     val edit: (String, ProfileItem) -> Unit,
     val share: (String, ProfileItem) -> Unit,
@@ -164,6 +168,7 @@ private class ServerRowActions(
 
 @Composable
 private fun ServerListPage(
+    display: ServerDisplay,
     rows: List<ServerRowUiModel>,
     selectedGuid: String?,
     locateTarget: LocateTarget?,
@@ -177,7 +182,7 @@ private fun ServerListPage(
     onMoveServer: (Int, Int) -> Unit,
     contentPadding: PaddingValues
 ) {
-    if (doubleColumnDisplay) {
+    if (doubleColumnDisplay && !display.compact) {
         val gridState = remember(groupId) {
             lazyGridStates.getOrPut(groupId) { LazyGridState() }
         }
@@ -202,10 +207,10 @@ private fun ServerListPage(
             itemsIndexed(items = rows, key = { _, item -> item.guid }) { _, row ->
                 if (reorderableGridState != null) {
                     ReorderableItem(reorderableGridState, key = row.guid) { dragging ->
-                        ServerListItem(row, row.guid == selectedGuid, true, actions, reorderableDragHandle(), dragging)
+                        ServerListItem(row, display, row.guid == selectedGuid, true, actions, reorderableDragHandle(), dragging)
                     }
                 } else {
-                    ServerListItem(row, row.guid == selectedGuid, true, actions)
+                    ServerListItem(row, display, row.guid == selectedGuid, true, actions)
                 }
             }
         }
@@ -232,10 +237,10 @@ private fun ServerListPage(
             itemsIndexed(items = rows, key = { _, item -> item.guid }) { _, row ->
                 if (reorderableState != null) {
                     ReorderableItem(reorderableState, key = row.guid) { dragging ->
-                        ServerListItem(row, row.guid == selectedGuid, false, actions, reorderableDragHandle(), dragging)
+                        ServerListItem(row, display, row.guid == selectedGuid, false, actions, reorderableDragHandle(), dragging)
                     }
                 } else {
-                    ServerListItem(row, row.guid == selectedGuid, false, actions)
+                    ServerListItem(row, display, row.guid == selectedGuid, false, actions)
                 }
             }
         }
@@ -287,6 +292,7 @@ private fun ServerAction(icon: Int, label: Int, onClick: () -> Unit) {
 @Composable
 private fun ServerListItem(
     row: ServerRowUiModel,
+    display: ServerDisplay,
     isSelected: Boolean,
     doubleColumnDisplay: Boolean,
     actions: ServerRowActions,
@@ -299,7 +305,14 @@ private fun ServerListItem(
         stringResource(R.string.server_test_delay_value, row.testDelayMillis)
     }
     val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(if (doubleColumnDisplay) 20.dp else 24.dp)
+    val pinned = row.guid in display.favorites
+    val latencyColor = when {
+        row.testDelayMillis < 0 -> colors.error
+        row.testDelayMillis < 150 -> colors.primary
+        row.testDelayMillis < 350 -> colors.tertiary
+        else -> colors.error
+    }
+    val shape = RoundedCornerShape(if (doubleColumnDisplay || display.compact) 20.dp else 24.dp)
     Column(
         modifier = modifier.fillMaxWidth()
             .then(if (dragging) Modifier.shadow(4.dp, shape) else Modifier.clip(shape))
@@ -307,11 +320,17 @@ private fun ServerListItem(
             .then(if (isSelected) Modifier.border(1.5.dp, colors.primary, shape) else Modifier)
             .semantics { selected = isSelected }
             .clickable { actions.select(row.guid) }
-            .padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 12.dp)
+            .padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = if (display.compact) 6.dp else 12.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(row.remarks, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (doubleColumnDisplay) {
+            Text(row.remarks, Modifier.weight(1f),
+                style = if (display.compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
+                maxLines = if (display.compact) 1 else 2, overflow = TextOverflow.Ellipsis)
+            if (display.compact && testResult.isNotEmpty()) {
+                Text(testResult, style = MaterialTheme.typography.labelMedium, color = latencyColor)
+            }
+            if (!doubleColumnDisplay || display.compact) FavoriteAction(pinned) { actions.favorite(row.guid) }
+            if (doubleColumnDisplay || display.compact) {
                 ServerAction(R.drawable.ic_more_vert_24dp, R.string.acc_more) { actions.more(row.guid, row.profile) }
             } else {
                 ServerAction(R.drawable.ic_share_24dp, R.string.title_configuration_share) { actions.share(row.guid, row.profile) }
@@ -319,6 +338,7 @@ private fun ServerListItem(
                 ServerAction(R.drawable.ic_delete_24dp, R.string.acc_delete) { actions.remove(row.guid, row.remarks) }
             }
         }
+        if (display.compact) return@Column
         Spacer(modifier = Modifier.height(6.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             if (row.subscriptionBadge.isNotBlank()) {
@@ -341,7 +361,7 @@ private fun ServerListItem(
             )
         }
         Spacer(modifier = Modifier.height(6.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(
                 row.typeDescription,
                 modifier = Modifier.weight(1f, fill = false),
@@ -354,12 +374,23 @@ private fun ServerListItem(
             if (testResult.isNotEmpty()) Text(
                 testResult,
                 style = MaterialTheme.typography.bodySmall,
-                color = if (row.testDelayMillis < 0L) colors.error else colors.tertiary,
+                color = latencyColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+            if (doubleColumnDisplay) FavoriteAction(pinned) { actions.favorite(row.guid) }
         }
     }
+}
+
+@Composable
+private fun FavoriteAction(pinned: Boolean, onClick: () -> Unit) {
+    Icon(
+        painterResource(if (pinned) R.drawable.rust_star_on else R.drawable.rust_star),
+        stringResource(if (pinned) R.string.rust_unpin else R.string.rust_pin),
+        Modifier.size(36.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick).padding(8.dp),
+        tint = if (pinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }
 
 internal suspend fun PagerState.navigateToPageOptimized(

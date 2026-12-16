@@ -13,4 +13,13 @@
     <string name="dashboard_ping">زمن الاستجابة</string>
     <string name="dashboard_empty">لا توجد ملفات تعريف</string>
     <string name="dashboard_peak">الذروة  %1$s</string>
+    <string name="rust_manual">ترتيب يدوي</string>
+    <string name="rust_favorites">المفضلة أولاً</string>
+    <string name="rust_name">حسب الاسم</string>
+    <string name="rust_compact">قائمة مضغوطة</string>
+    <string name="rust_display">خيارات القائمة</string>
+    <string name="rust_pin">إضافة إلى المفضلة</string>
+    <string name="rust_unpin">إزالة من المفضلة</string>
+    <string name="rust_none">لا توجد نتائج</string>
+    <string name="rust_choose">اختر خادماً</string>
 </resources>

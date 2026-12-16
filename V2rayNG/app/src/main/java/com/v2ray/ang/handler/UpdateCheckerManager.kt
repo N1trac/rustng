@@ -6,7 +6,6 @@ import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.dto.CheckUpdateResult
 import com.v2ray.ang.dto.GitHubRelease
 import com.v2ray.ang.dto.UrlContentRequest
-import com.v2ray.ang.extension.concatUrl
 import com.v2ray.ang.util.HttpUtil
 import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.LogUtil
@@ -15,12 +14,7 @@ import kotlinx.coroutines.withContext
 
 object UpdateCheckerManager {
     suspend fun checkForUpdate(includePreRelease: Boolean = false): CheckUpdateResult = withContext(Dispatchers.IO) {
-        val url = if (includePreRelease) {
-            AppConfig.APP_API_URL
-        } else {
-            AppConfig.APP_API_URL.concatUrl("latest")
-        }
-
+        val url = AppConfig.APP_API_URL
         val proxyUsername = SettingsManager.getSocksUsername()
         val proxyPassword = SettingsManager.getSocksPassword()
 
@@ -44,12 +38,10 @@ object UpdateCheckerManager {
                 ?: throw IllegalStateException("Failed to get response")
         }
 
-        val latestRelease = if (includePreRelease) {
-            JsonUtil.fromJsonSafe(response, Array<GitHubRelease>::class.java)
-                ?.firstOrNull()
-                ?: throw IllegalStateException("No pre-release found")
-        } else {
-            JsonUtil.fromJsonSafe(response, GitHubRelease::class.java)
+        val releases = JsonUtil.fromJsonSafe(response, Array<GitHubRelease>::class.java)
+            ?: throw IllegalStateException("Invalid release list")
+        val latestRelease = releases.firstOrNull {
+            (includePreRelease || !it.prerelease) && it.tagName.matches(Regex("v?[0-9]+([.][0-9]+){1,3}(-[a-zA-Z0-9.-]+)?"))
         }
         if (latestRelease == null) {
             return@withContext CheckUpdateResult(hasUpdate = false)
@@ -75,32 +67,33 @@ object UpdateCheckerManager {
         }
     }
 
-    private fun compareVersions(version1: String, version2: String): Int {
-        val v1 = version1.split(".")
-        val v2 = version2.split(".")
+    internal fun compareVersions(version1: String, version2: String): Int {
+        val v1 = version1.substringBefore("-").split(".")
+        val v2 = version2.substringBefore("-").split(".")
 
         for (i in 0 until maxOf(v1.size, v2.size)) {
-            val num1 = if (i < v1.size) v1[i].toInt() else 0
-            val num2 = if (i < v2.size) v2[i].toInt() else 0
+            val num1 = if (i < v1.size) v1[i].toIntOrNull() ?: return 0 else 0
+            val num2 = if (i < v2.size) v2[i].toIntOrNull() ?: return 0 else 0
             if (num1 != num2) return num1 - num2
         }
         return 0
     }
 
+    internal fun compatibleAsset(
+        assets: List<GitHubRelease.Asset>,
+        abi: String,
+        fdroid: Boolean,
+    ): GitHubRelease.Asset? {
+        val candidates = assets.filter {
+            it.name.startsWith("RustNG", true) && it.name.endsWith(".apk", true) &&
+                it.name.contains("fdroid", true) == fdroid && !it.name.contains("debug", true)
+        }
+        return candidates.firstOrNull { it.name.endsWith("$abi.apk", true) }
+            ?: candidates.firstOrNull { it.name.endsWith("universal.apk", true) }
+    }
+
     private fun getDownloadUrl(release: GitHubRelease, abi: String): String {
-        val fDroid = "fdroid"
-
-        val assetsByAbi = release.assets.filter {
-            (it.name.contains(abi, true))
-        }
-
-        val asset = if (BuildConfig.APPLICATION_ID.contains(fDroid, ignoreCase = true)) {
-            assetsByAbi.firstOrNull { it.name.contains(fDroid) }
-        } else {
-            assetsByAbi.firstOrNull { !it.name.contains(fDroid) }
-        }
-
-        return asset?.browserDownloadUrl
+        return compatibleAsset(release.assets, abi, BuildConfig.APPLICATION_ID.endsWith(".fdroid"))?.browserDownloadUrl
             ?: throw IllegalStateException("No compatible APK found")
     }
 }

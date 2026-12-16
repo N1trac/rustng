@@ -10,7 +10,12 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -216,7 +221,9 @@ fun MainScreen(
                                     Spacer(Modifier.width(8.dp))
                                     Text(stringResource(R.string.title_sub_setting))
                                 }
-                                IconButton(onClick = { onAction(MainAction.UpdateSubscriptions) }, enabled = !isLoading) {
+                                val display by mainViewModel.display.collectAsStateWithLifecycle()
+                            ServerDisplayMenu(display, onAction)
+                            IconButton(onClick = { onAction(MainAction.UpdateSubscriptions) }, enabled = !isLoading) {
                                     Icon(painterResource(R.drawable.ic_refresh_24dp), stringResource(R.string.acc_update_subscriptions))
                                 }
                             }
@@ -279,6 +286,39 @@ fun MainScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ServerDisplayMenu(display: ServerDisplay, onAction: (MainAction) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(painterResource(R.drawable.ic_outline_filter_alt_24), stringResource(R.string.rust_display),
+                tint = if (display.compact || display.order != ServerOrder.Manual)
+                    MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSecondaryContainer)
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            ServerOrder.entries.forEach { order ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(order.label)) },
+                    leadingIcon = { RadioButton(selected = display.order == order, onClick = null) },
+                    onClick = {
+                        open = false
+                        onAction(MainAction.SetServerOrder(order))
+                    }
+                )
+            }
+            HorizontalDivider()
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.rust_compact)) },
+                leadingIcon = { Checkbox(checked = display.compact, onCheckedChange = null) },
+                onClick = {
+                    open = false
+                    onAction(MainAction.ToggleCompact)
+                }
+            )
         }
     }
 }

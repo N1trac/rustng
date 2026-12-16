@@ -13,4 +13,13 @@
     <string name="dashboard_ping">পিং</string>
     <string name="dashboard_empty">কোনো প্রোফাইল নেই</string>
     <string name="dashboard_peak">সর্বোচ্চ  %1$s</string>
+    <string name="rust_manual">নিজস্ব ক্রম</string>
+    <string name="rust_favorites">প্রিয়গুলো আগে</string>
+    <string name="rust_name">নাম অনুযায়ী</string>
+    <string name="rust_compact">সংক্ষিপ্ত তালিকা</string>
+    <string name="rust_display">তালিকার বিকল্প</string>
+    <string name="rust_pin">প্রিয়তে যোগ করুন</string>
+    <string name="rust_unpin">প্রিয় থেকে সরান</string>
+    <string name="rust_none">কিছু পাওয়া যায়নি</string>
+    <string name="rust_choose">সার্ভার বেছে নিন</string>
 </resources>

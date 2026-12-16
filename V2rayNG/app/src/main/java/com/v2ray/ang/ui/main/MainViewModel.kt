@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -121,7 +122,10 @@ class MainViewModel(
         var stats = DashboardStats()
         while (true) {
             val start = baseline.value
-            if (session != start) previous = null
+            if (session != start) {
+                previous = null
+                stats = DashboardStats()
+            }
             session = start
             if (start != null) {
                 val now = readTraffic()
@@ -158,7 +162,7 @@ class MainViewModel(
                 if (state.selectedGuid != guid) return@update state
                 val group = state.groups.firstOrNull { it.id.isNotEmpty() && it.id == profile?.subscriptionId }
                 val details = listOf(protocol, group?.remarks.orEmpty()).filter { it.isNotBlank() }.joinToString(" · ")
-                state.copy(serverName = name, serverDetails = details)
+                state.copy(serverName = name, serverDetails = details, activeSubscriptionId = group?.id)
             }
         }
     }
@@ -189,7 +193,34 @@ class MainViewModel(
     private val initialPageReady = CompletableDeferred<Unit>()
 
     // ---------- Service events ----------
+    private val displayMutex = Mutex()
+    private val _display = MutableStateFlow(ServerDisplay())
+    val display = _display.asStateFlow()
+
+    private fun changeDisplay(transform: (ServerDisplay) -> ServerDisplay) {
+        viewModelScope.launch {
+            displayMutex.withLock {
+                val next = transform(_display.value)
+                if (withContext(ioDispatcher) { dataSource.saveServerDisplay(next) }) {
+                    _display.value = next
+                } else {
+                    LogUtil.w(AppConfig.TAG, "Unable to save server display settings")
+                }
+            }
+        }
+    }
+
+    internal fun visibleServers(groupId: String) =
+        mutableServerGroupState(groupId).combine(display) { group, options ->
+            VisibleServers(options.arrange(group.rows), options)
+        }.flowOn(defaultDispatcher)
+
     init {
+        viewModelScope.launch {
+            displayMutex.withLock {
+                _display.value = withContext(ioDispatcher) { dataSource.readServerDisplay() }
+            }
+        }
         collectServiceEvents()
         setupGroupTab()
     }
@@ -341,9 +372,6 @@ class MainViewModel(
                 )
         }
 
-    internal fun serverGroupState(groupId: String): StateFlow<ServerGroupUiState> =
-        mutableServerGroupState(groupId).asStateFlow()
-
     private fun mutableServerGroupState(groupId: String): MutableStateFlow<ServerGroupUiState> =
         groupUiFlows.computeIfAbsent(groupId) { MutableStateFlow(ServerGroupUiState()) }
 
@@ -354,6 +382,9 @@ class MainViewModel(
     fun onAction(action: MainAction) {
         when (action) {
             MainAction.Initialize -> initialize()
+            is MainAction.ToggleFavorite -> changeDisplay { it.toggle(action.guid) }
+            is MainAction.SetServerOrder -> changeDisplay { it.copy(order = action.order) }
+            MainAction.ToggleCompact -> changeDisplay { it.copy(compact = !it.compact) }
             MainAction.RefreshGroups -> setupGroupTab(forceRefresh = true)
             MainAction.TestAllServers -> testAllRealPing(true)
             MainAction.TestRealAllServers -> testAllRealPing()

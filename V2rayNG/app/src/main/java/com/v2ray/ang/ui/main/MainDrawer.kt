@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationDrawerItem
@@ -18,6 +19,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -66,8 +71,22 @@ internal fun MainNavigationMenu(onNavigate: (MainDestination) -> Unit) {
     ) {
         Text(stringResource(R.string.title_settings), style = MaterialTheme.typography.headlineLarge,
             modifier = Modifier.padding(start = 8.dp, top = 12.dp, bottom = 4.dp))
-        NavigationMenuGroup(configurationDestinations, onNavigate)
-        NavigationMenuGroup(otherDestinations, onNavigate)
+        var query by rememberSaveable { mutableStateOf("") }
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            shape = RoundedCornerShape(28.dp),
+            leadingIcon = { Icon(painterResource(R.drawable.ic_search_24dp), null) },
+            placeholder = { Text(stringResource(R.string.menu_item_search)) }
+        )
+        val search = query.trim()
+        val primary = configurationDestinations.filter { stringResource(it.labelRes).contains(search, true) }
+        val secondary = otherDestinations.filter { stringResource(it.labelRes).contains(search, true) }
+        if (primary.isNotEmpty()) NavigationMenuGroup(primary, onNavigate)
+        if (secondary.isNotEmpty()) NavigationMenuGroup(secondary, onNavigate)
+        if (primary.isEmpty() && secondary.isEmpty()) Text(stringResource(R.string.rust_none))
     }
 }
 

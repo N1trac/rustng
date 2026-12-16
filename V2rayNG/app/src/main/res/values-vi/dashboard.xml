@@ -13,4 +13,13 @@
     <string name="dashboard_ping">Độ trễ</string>
     <string name="dashboard_empty">Chưa có cấu hình</string>
     <string name="dashboard_peak">Đỉnh  %1$s</string>
+    <string name="rust_manual">Thứ tự thủ công</string>
+    <string name="rust_favorites">Ưu tiên yêu thích</string>
+    <string name="rust_name">Theo tên</string>
+    <string name="rust_compact">Danh sách thu gọn</string>
+    <string name="rust_display">Tùy chọn danh sách</string>
+    <string name="rust_pin">Thêm vào yêu thích</string>
+    <string name="rust_unpin">Xóa khỏi yêu thích</string>
+    <string name="rust_none">Không có kết quả</string>
+    <string name="rust_choose">Chọn máy chủ</string>
 </resources>

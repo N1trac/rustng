@@ -34,6 +34,14 @@ class MainRepository(
     private val app: AngApplication
 ) : MainDataSource {
 
+    private val displayKey = "rustng_server_display_v1"
+
+    override fun readServerDisplay() =
+        ServerDisplay.decode(MmkvManager.decodeSettingsStringSet(displayKey).orEmpty())
+
+    override fun saveServerDisplay(display: ServerDisplay) =
+        MmkvManager.encodeSettings(displayKey, display.encode())
+
     private val localizedContext: Context
         get() = AppLocaleManager.localizedContext(app)
 

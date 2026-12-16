@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.Flow
 import java.io.Closeable
 
 interface MainDataSource : Closeable {
+    fun readServerDisplay(): ServerDisplay
+    fun saveServerDisplay(display: ServerDisplay): Boolean
     val mainServiceEvent: Flow<MainServiceEvent>
 
     fun getSelectedSubscriptionId(): String

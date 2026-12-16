@@ -13,4 +13,13 @@
     <string name="dashboard_ping">Пинг</string>
     <string name="dashboard_empty">Нет профилей</string>
     <string name="dashboard_peak">Пик  %1$s</string>
+    <string name="rust_manual">Ручной порядок</string>
+    <string name="rust_favorites">Избранные сверху</string>
+    <string name="rust_name">По названию</string>
+    <string name="rust_compact">Компактный список</string>
+    <string name="rust_display">Вид списка</string>
+    <string name="rust_pin">В избранное</string>
+    <string name="rust_unpin">Убрать из избранного</string>
+    <string name="rust_none">Ничего не найдено</string>
+    <string name="rust_choose">Выбрать сервер</string>
 </resources>

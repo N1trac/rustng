@@ -5,7 +5,7 @@ plugins {
     id("com.jaredsburrows.license")
 }
 
-val enableRustCore = providers.gradleProperty("enableRustCore").map(String::toBoolean).orElse(false)
+val enableRustCore = providers.gradleProperty("enableRustCore").map(String::toBoolean).orElse(true)
 val enableRustTun = providers.gradleProperty("enableRustTun").map(String::toBoolean).orElse(false)
 val rustWorkspace = rootProject.layout.projectDirectory.dir("../rust-core")
 val rustJniDir = layout.buildDirectory.dir("generated/rust/jniLibs")
@@ -17,11 +17,11 @@ android {
 
     defaultConfig {
         buildConfigField("boolean", "RUST_TUN", (enableRustCore.get() && enableRustTun.get()).toString())
-        applicationId = "com.v2ray.ang"
+        applicationId = "com.v2ray.ang.rustng"
         minSdk = 24
         targetSdk = 37
-        versionCode = 755
-        versionName = "2.3.15"
+        versionCode = 756
+        versionName = "1.0.0"
 
         val abiFilterList = (properties["ABI_FILTERS"] as? String)?.split(';')
         splits {
@@ -30,6 +30,8 @@ android {
                 reset()
                 if (!abiFilterList.isNullOrEmpty()) {
                     include(*abiFilterList.toTypedArray())
+                } else if (enableRustCore.get()) {
+                    include("arm64-v8a", "x86_64")
                 } else {
                     include(
                         "arm64-v8a",
@@ -46,8 +48,10 @@ android {
     }
 
     buildTypes {
+        debug { applicationIdSuffix = ".debug" }
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -98,6 +102,7 @@ android {
 
     applicationVariants.all {
         val variant = this
+        variant.resValue("string", "shortcut_target_package", variant.applicationId)
         val isFdroid = variant.productFlavors.any { it.name == "fdroid" }
         if (isFdroid) {
             val versionCodes =
@@ -109,7 +114,7 @@ android {
                 .map { it as com.android.build.gradle.internal.api.ApkVariantOutputImpl }
                 .forEach { output ->
                     val abi = output.getFilter("ABI") ?: "universal"
-                    output.outputFileName = "v2rayNG_${variant.versionName}-fdroid_${abi}.apk"
+                    output.outputFileName = "RustNG_${variant.versionName}-fdroid_${abi}.apk"
                     if (versionCodes.containsKey(abi)) {
                         output.versionCodeOverride =
                             (100 * variant.versionCode + versionCodes[abi]!!).plus(5000000)
@@ -129,7 +134,7 @@ android {
                     else
                         "universal"
 
-                    output.outputFileName = "v2rayNG_${variant.versionName}_${abi}.apk"
+                    output.outputFileName = "RustNG_${variant.versionName}_${abi}.apk"
                     if (versionCodes.containsKey(abi)) {
                         output.versionCodeOverride =
                             (1000000 * versionCodes[abi]!!).plus(variant.versionCode)
@@ -142,6 +147,7 @@ android {
 
     buildFeatures {
         buildConfig = true
+        resValues = true
         compose = true
     }
 
