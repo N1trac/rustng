@@ -20,6 +20,11 @@
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
 # Native bindings resolve names at runtime. Persisted Gson fields must survive upgrades.
+# HEV registers the entire method table during JNI_OnLoad, including methods
+# with no Kotlin callers. The default keepclasseswithmembernames allows shrinking.
+-keep class com.v2ray.ang.service.TProxyService {
+    private static native <methods>;
+}
 -keepattributes Signature,InnerClasses,EnclosingMethod,*Annotation*
 -keep class go.** { *; }
 -keep class libv2ray.** { *; }
