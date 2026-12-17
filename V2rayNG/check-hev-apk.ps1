@@ -28,6 +28,19 @@ try {
         if ($_.FullName -match '^lib/([^/]+)/libgojni\.so$') { $Matches[1] }
     }
     if (!$abis) { throw 'No Xray library in APK' }
+    if ($zip.Entries.FullName -match '/libffi_bridge\.so$') {
+        # JVM tests cannot detect R8 making a Gson-only model abstract.
+        foreach ($model in 'DnsRoute', 'ParsedLink') {
+            $type = 'com.v2ray.ang.handler.RustBackend$' + $model
+            $dex = & $analyzer dex code --class $type $apkPath
+            if ($LASTEXITCODE -or !($dex -cmatch '^\.class ') -or
+                ($dex -cmatch '^\.class .*\babstract\b') -or
+                !($dex -cmatch '^\.method .*constructor <init>\(')) {
+                throw "Missing or non-instantiable Rust JSON model: $type"
+            }
+            Write-Output "$model - concrete JSON model verified"
+        }
+    }
     foreach ($abi in $abis) {
         foreach ($lib in 'libhev-socks5-tunnel.so', 'libhevsockstun.so', 'libgojni.so') {
             if (!$zip.GetEntry("lib/$abi/$lib").Length) { throw "Missing $lib for $abi" }

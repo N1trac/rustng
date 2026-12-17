@@ -30,6 +30,9 @@
 -keep class libv2ray.** { *; }
 -keep class com.sun.jna.** { *; }
 -keep class com.v2ray.ang.rustcore.** { *; }
+# Gson instantiates these bridge models from Rust JSON without direct constructor calls.
+-keep class com.v2ray.ang.handler.RustBackend$DnsRoute { *; }
+-keep class com.v2ray.ang.handler.RustBackend$ParsedLink { *; }
 -keep class com.v2ray.ang.dto.** { *; }
 -keep class com.v2ray.ang.enums.** { *; }
 -keepclassmembers class com.v2ray.ang.** { <fields>; }
