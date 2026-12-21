@@ -22,4 +22,7 @@
     <string name="rust_unpin">取消收藏</string>
     <string name="rust_none">没有匹配项</string>
     <string name="rust_choose">选择服务器</string>
+    <string name="dashboard_start_timeout">服务在 15 秒内未响应。</string>
+    <string name="dashboard_permission_required">请允许 Android 启动 VPN 以建立连接。</string>
+    <string name="dashboard_retry">重试</string>
 </resources>

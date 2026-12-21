@@ -5,9 +5,11 @@ import androidx.lifecycle.viewModelScope
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.ui.base.BaseViewModel
+import com.v2ray.ang.util.DiagnosticPrivacy
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -18,6 +20,7 @@ import kotlinx.coroutines.flow.stateIn
 import java.io.IOException
 
 class LogcatViewModel(application: Application) : BaseViewModel(application) {
+    private var revision = 0L
     private val logsetsAll: MutableList<String> = mutableListOf()
     private var currentFilter: String = ""
 
@@ -29,6 +32,7 @@ class LogcatViewModel(application: Application) : BaseViewModel(application) {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun loadLogcat() {
+        val request = ++revision
         launchLoading {
             try {
                 val lst = LinkedHashSet<String>()
@@ -38,8 +42,17 @@ class LogcatViewModel(application: Application) : BaseViewModel(application) {
                 lst.add("time")
                 lst.add("-s")
                 lst.add("GoLog,${AppConfig.ANG_PACKAGE},AndroidRuntime,System.err")
-                val process = Runtime.getRuntime().exec(lst.toTypedArray())
-                val allText = process.inputStream.bufferedReader().use { it.readLines() }.reversed()
+                val allText = withContext(Dispatchers.IO) {
+                    val process = Runtime.getRuntime().exec(lst.toTypedArray())
+                    try {
+                        process.inputStream.bufferedReader().useLines { lines ->
+                            lines.map(DiagnosticPrivacy::mask).toList().asReversed()
+                        }
+                    } finally {
+                        process.destroy()
+                    }
+                }
+                if (revision != request) return@launchLoading
 
                 logsetsAll.clear()
                 logsetsAll.addAll(allText)
@@ -57,17 +70,21 @@ class LogcatViewModel(application: Application) : BaseViewModel(application) {
     }
 
     fun clearLogcat() {
-        try {
-            val lst = LinkedHashSet<String>()
-            lst.add("logcat")
-            lst.add("-c")
-            val process = Runtime.getRuntime().exec(lst.toTypedArray())
-            process.waitFor()
-
-            logsetsAll.clear()
-            _filteredLogs.value = emptyList()
-        } catch (e: IOException) {
-            LogUtil.e(AppConfig.TAG, "Failed to clear logcat", e)
+        val request = ++revision
+        launchLoading {
+            try {
+                val cleared = withContext(Dispatchers.IO) {
+                    Runtime.getRuntime().exec(arrayOf("logcat", "-c")).waitFor() == 0
+                }
+                if (request != revision) return@launchLoading
+                if (cleared) {
+                    logsetsAll.clear()
+                    _filteredLogs.value = emptyList()
+                } else toastError(R.string.toast_failure)
+            } catch (e: IOException) {
+                LogUtil.e(AppConfig.TAG, "Failed to clear logcat", e)
+                toastError(R.string.toast_failure)
+            }
         }
     }
 

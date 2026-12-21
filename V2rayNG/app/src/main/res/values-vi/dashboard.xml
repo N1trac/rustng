@@ -22,4 +22,7 @@
     <string name="rust_unpin">Xóa khỏi yêu thích</string>
     <string name="rust_none">Không có kết quả</string>
     <string name="rust_choose">Chọn máy chủ</string>
+    <string name="dashboard_start_timeout">Dịch vụ không phản hồi trong 15 giây.</string>
+    <string name="dashboard_permission_required">Cho phép Android khởi động VPN để kết nối.</string>
+    <string name="dashboard_retry">Thử lại</string>
 </resources>

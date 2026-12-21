@@ -1,3 +1,4 @@
 [bindings.kotlin]
+android_cleaner = true
 package_name = "com.v2ray.ang.rustcore"
 cdylib_name = "ffi_bridge"

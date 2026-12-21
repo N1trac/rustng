@@ -34,6 +34,18 @@ class ServerDisplayTest {
     }
 
     @Test
+    fun largeGroupsPreserveTiesFailuresAndAllIds() {
+        for (size in listOf(1000, 5000, 10000)) {
+            val group = List(size) { row(it.toString(), "same", (it % 13 - 1).toLong()) }
+            val sorted = ServerDisplay(ServerOrder.Latency).arrange(group)
+            assertEquals(size, sorted.size)
+            assertEquals(group.map { it.guid }.toSet(), sorted.map { it.guid }.toSet())
+            assertEquals(group.filter { it.testDelayMillis <= 0 }, sorted.dropWhile { it.testDelayMillis > 0 })
+            assertEquals(group.filter { it.testDelayMillis == 1L }, sorted.takeWhile { it.testDelayMillis == 1L })
+        }
+    }
+
+    @Test
     fun unknownOptionsFallBackToManual() {
         assertEquals(ServerDisplay(), ServerDisplay.decode(setOf("order:unknown", "id:")))
     }

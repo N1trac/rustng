@@ -22,4 +22,7 @@
     <string name="rust_unpin">حذف از علاقه‌مندی‌ها</string>
     <string name="rust_none">نتیجه‌ای یافت نشد</string>
     <string name="rust_choose">انتخاب سرور</string>
+    <string name="dashboard_start_timeout">سرویس در ۱۵ ثانیه پاسخ نداد.</string>
+    <string name="dashboard_permission_required">برای اتصال به اندروید اجازه دهید VPN را راه‌اندازی کند.</string>
+    <string name="dashboard_retry">تلاش دوباره</string>
 </resources>

@@ -20,8 +20,8 @@ android {
         applicationId = "com.v2ray.ang.rustng"
         minSdk = 24
         targetSdk = 37
-        versionCode = 759
-        versionName = "1.1.0"
+        versionCode = 760
+        versionName = "1.1.1"
 
         val abiFilterList = (properties["ABI_FILTERS"] as? String)?.split(';')
         splits {

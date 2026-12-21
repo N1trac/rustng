@@ -22,4 +22,7 @@
     <string name="rust_unpin">Убрать из избранного</string>
     <string name="rust_none">Ничего не найдено</string>
     <string name="rust_choose">Выбрать сервер</string>
+    <string name="dashboard_start_timeout">Служба не ответила за 15 секунд.</string>
+    <string name="dashboard_permission_required">Для подключения разрешите Android запустить VPN.</string>
+    <string name="dashboard_retry">Повторить</string>
 </resources>

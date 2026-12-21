@@ -2,23 +2,25 @@
 
 # RustNG для Android
 
-[**Предварительный релиз 1.1.0**](https://github.com/N1trac/rustng/releases/tag/v1.1.0) · [Конфиденциальность](RUSTNG-PRIVACY.md) · [Сообщить об ошибке](https://github.com/N1trac/rustng/issues/new)
+[**Предварительный релиз 1.1.1**](https://github.com/N1trac/rustng/releases/tag/v1.1.1) · [Конфиденциальность](RUSTNG-PRIVACY.md) · [Сообщить об ошибке](https://github.com/N1trac/rustng/issues/new)
 
 RustNG — независимый форк [v2rayNG](https://github.com/2dust/v2rayNG) с интерфейсом Material 3. За соединение отвечает Xray. Модули на Rust разбирают подписки и участвуют в проверке задержки. **Серверов и подписок в комплекте нет.**
+
+[![RustNG checks](https://github.com/N1trac/rustng/actions/workflows/rustng-checks.yml/badge.svg?branch=feat%2Frust-core)](https://github.com/N1trac/rustng/actions/workflows/rustng-checks.yml) · [Что изменилось](CHANGELOG.md)
 
 ## Установка
 
 | Устройство | Установочный файл |
 | --- | --- |
-| Большинство современных телефонов и планшетов Android | [Скачать ARM64](https://github.com/N1trac/rustng/releases/download/v1.1.0/RustNG_1.1.0_arm64-v8a.apk) |
-| Эмуляторы и устройства с Android x86-64 | [Скачать x86_64](https://github.com/N1trac/rustng/releases/download/v1.1.0/RustNG_1.1.0_x86_64.apk) |
+| Большинство современных телефонов и планшетов Android | [Скачать ARM64](https://github.com/N1trac/rustng/releases/download/v1.1.1/RustNG_1.1.1_arm64-v8a.apk) |
+| Эмуляторы и устройства с Android x86-64 | [Скачать x86_64](https://github.com/N1trac/rustng/releases/download/v1.1.1/RustNG_1.1.1_x86_64.apk) |
 
 Оба APK рассчитаны на 64-битные устройства с Android 7.0 или новее. RustNG можно установить рядом с v2rayNG. У каждого приложения свои настройки и профили. Для обновления RustNG 1.0.x с той же подписью установите APK поверх текущей версии. Удалять приложение не нужно.
 
 <details>
 <summary>Проверка APK</summary>
 
-[Контрольные суммы SHA-256](https://github.com/N1trac/rustng/releases/download/v1.1.0/SHA256SUMS.txt) · [Лицензия](https://github.com/N1trac/rustng/releases/download/v1.1.0/LICENSE.txt)
+[Контрольные суммы SHA-256](https://github.com/N1trac/rustng/releases/download/v1.1.1/SHA256SUMS.txt) · [Лицензия](https://github.com/N1trac/rustng/releases/download/v1.1.1/LICENSE.txt)
 
 Отпечаток сертификата подписи APK (SHA-256)
 
@@ -38,7 +40,7 @@ RustNG — независимый форк [v2rayNG](https://github.com/2dust/v2
 
 ## Сборка из исходников
 
-Понадобятся JDK, Android SDK и NDK, Rust, Cargo и `cargo-ndk`. Версии инструментов и шаги подготовки нативных библиотек приведены в [конфигурации сборки](.github/workflows/build.yml) и [Gradle](V2rayNG/app/build.gradle.kts).
+Понадобятся JDK, Android SDK и NDK, Rust, Cargo и `cargo-ndk`. Версии инструментов и шаги подготовки нативных библиотек приведены в [конфигурации сборки](.github/workflows/rustng-checks.yml) и [Gradle](V2rayNG/app/build.gradle.kts).
 
 ```sh
 git clone --branch feat/rust-core --recurse-submodules https://github.com/N1trac/rustng.git
@@ -62,4 +64,4 @@ cargo test --workspace --locked
 
 Перед публикацией отчёта об ошибке удалите из него ссылки на подписки, адреса серверов, QR-коды, пароли и ключи.
 
-**English** · RustNG is an independent Android fork of v2rayNG with a Material 3 interface, Xray and Rust helpers. [Get the preview build](https://github.com/N1trac/rustng/releases/tag/v1.1.0) for 64-bit Android. Bring your own configuration.
+**English** · RustNG is an independent Android fork of v2rayNG with a Material 3 interface, Xray and Rust helpers. [Get the preview build](https://github.com/N1trac/rustng/releases/tag/v1.1.1) for 64-bit Android. Bring your own configuration.

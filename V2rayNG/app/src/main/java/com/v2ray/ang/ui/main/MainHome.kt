@@ -38,6 +38,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -181,6 +183,11 @@ internal fun MainHome(
                                 tint = powerTint)
                         }
                     }
+                }
+            }
+            if (state.canRetryStart) {
+                state.startIssue?.let { issue ->
+                    StartupMessage(issue) { onAction(MainAction.RetryStart) }
                 }
             }
             Crossfade(statusText, animationSpec = tween(180), label = "Connection status") { text ->
@@ -384,5 +391,23 @@ private fun SakuraSky(modifier: Modifier) {
         flower(margin * 0.49f, 0.76f, 50f)
         flower(size.width - margin * 0.38f, 0.23f, -44f)
         flower(size.width - margin * 0.71f, 0.36f, 18f)
+    }
+}
+
+@Composable
+private fun StartupMessage(issue: StartIssue, retry: () -> Unit) {
+    val message = when (issue) {
+        StartIssue.Timeout -> stringResource(R.string.dashboard_start_timeout)
+        StartIssue.Permission -> stringResource(R.string.dashboard_permission_required)
+        is StartIssue.Failed -> issue.detail ?: stringResource(R.string.toast_services_failure)
+    }
+    Surface(shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.errorContainer) {
+        Column(Modifier.fillMaxWidth().padding(12.dp)) {
+            Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.bodyMedium)
+            FilledTonalButton(onClick = retry, modifier = Modifier.align(Alignment.End)) {
+                Text(stringResource(R.string.dashboard_retry))
+            }
+        }
     }
 }

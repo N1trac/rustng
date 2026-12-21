@@ -1,0 +1,66 @@
+name: RustNG checks
+
+on:
+  push:
+    branches: [feat/rust-core]
+  pull_request:
+    branches: [feat/rust-core]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rustng-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Set up Rust
+        run: |
+          rustup default stable
+          rustup target add aarch64-linux-android x86_64-linux-android
+          cargo install cargo-ndk --version 4.1.2 --locked
+
+      - name: Test Rust
+        working-directory: rust-core
+        run: cargo test --workspace --locked
+
+      - uses: actions/setup-java@v6.1.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: android-actions/setup-android@v4
+        with:
+          log-accepted-android-sdk-licenses: false
+          packages: 'platforms;android-37.0 build-tools;36.0.0 platform-tools'
+
+      - name: Prepare Android NDK and HEV
+        run: |
+          sdkmanager --channel=0 --install "ndk;30.0.16248370"
+          export NDK_HOME="$ANDROID_HOME/ndk/30.0.16248370"
+          echo "ANDROID_NDK_HOME=$NDK_HOME" >> "$GITHUB_ENV"
+          bash compile-hevtun.sh
+          mkdir -p V2rayNG/app/libs
+          cp -r libs/. V2rayNG/app/libs/
+
+      - name: Verify the AndroidLibXrayLite revision and library
+        run: |
+          test "$(git -C AndroidLibXrayLite rev-parse HEAD)" = "2ffe5f794a32ba15b122e177b5acffc6f11c4959"
+          curl -fsSL --retry 3 https://github.com/2dust/AndroidLibXrayLite/releases/download/v26.10.31/libv2ray.aar -o V2rayNG/app/libs/libv2ray.aar
+          echo "2efdf731b1ed624eb1cb0d5a4d0aa95c0672e89f9702226d1ba2dc90308630b6  V2rayNG/app/libs/libv2ray.aar" | sha256sum --check -
+
+      - name: Test Android, run lint and assemble debug APKs
+        working-directory: V2rayNG
+        run: |
+          bash gradlew --no-daemon -PenableRustCore=true -PenableRustTun=false \
+            :app:testPlaystoreDebugUnitTest :app:lintPlaystoreDebug :app:assemblePlaystoreDebug

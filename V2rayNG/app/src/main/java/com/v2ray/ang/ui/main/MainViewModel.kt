@@ -24,6 +24,7 @@ import com.v2ray.ang.extension.isComplexType
 import com.v2ray.ang.extension.moveItem
 import com.v2ray.ang.handler.SubscriptionInfoParser
 import com.v2ray.ang.ui.base.BaseViewModel
+import com.v2ray.ang.util.DiagnosticPrivacy
 import com.v2ray.ang.util.LogUtil
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -143,13 +144,18 @@ class MainViewModel(
         }
     }.flowOn(ioDispatcher).stateIn(viewModelScope, SharingStarted.WhileSubscribed(0, 0), DashboardStats())
 
+    internal fun permissionDeclined() {
+        _uiState.update { if (it.isRunning) it else it.copy(startIssue = StartIssue.Permission) }
+    }
+
     internal fun showConnecting() {
         startIndicator?.cancel()
-        _uiState.update { it.copy(connecting = !it.isRunning) }
+        _uiState.update { it.beginStart() }
+        val guid = uiState.value.selectedGuid
         startIndicator = viewModelScope.launch {
             // A launch rejected by Android may produce no service event.
-            delay(15000)
-            _uiState.update { it.copy(connecting = false) }
+            delay(15_000)
+            _uiState.update { it.expireStart(guid) }
         }
     }
 
@@ -243,12 +249,10 @@ class MainViewModel(
             }
 
             is MainServiceEvent.StateStartFailure -> {
-                if (!event.message.isNullOrBlank()) {
-                    toastError(event.message)
-                } else {
-                    toastError(R.string.toast_services_failure)
-                }
-                updateRunningState(false)
+                val detail = event.message?.takeIf { it.isNotBlank() }
+                    ?.let { DiagnosticPrivacy.mask(it).take(240) }
+                updateRunningState(false, issue = StartIssue.Failed(detail))
+                toastError(R.string.toast_services_failure)
             }
 
             MainServiceEvent.StateStopSuccess -> updateRunningState(false)
@@ -412,6 +416,7 @@ class MainViewModel(
             }
 
             MainAction.ToggleService,
+            MainAction.RetryStart,
             MainAction.TestCurrentServer,
             MainAction.ImportQRcode,
             MainAction.ImportClipboard,
@@ -563,10 +568,9 @@ class MainViewModel(
                 groupLoadMutexes.keys.removeAll { it !in validIds }
 
                 _uiState.update {
-                    it.copy(
+                    it.withSelection(dataSource.getSelectServer()).copy(
                         groups = groups,
                         selectedGroupId = selectedGroup,
-                        selectedGuid = dataSource.getSelectServer(),
                     )
                 }
                 refreshServerName(uiState.value.selectedGuid)
@@ -871,13 +875,13 @@ class MainViewModel(
 
     fun updateSelectedGuid(guid: String) {
         dataSource.setSelectServer(guid)
-        _uiState.update { it.copy(selectedGuid = guid, serverName = "", serverDetails = "") }
+        _uiState.update { it.withSelection(guid).copy(serverName = "", serverDetails = "") }
         refreshServerName(guid)
     }
 
     fun refreshSelectedGuid() {
         val guid = dataSource.getSelectServer()
-        _uiState.update { it.copy(selectedGuid = guid) }
+        _uiState.update { it.withSelection(guid) }
         refreshServerName(guid)
     }
 
@@ -1022,7 +1026,7 @@ class MainViewModel(
     }
 
     // ---------- Running state ----------
-    private fun updateRunningState(running: Boolean, clearTestingText: Boolean = true) {
+    private fun updateRunningState(running: Boolean, clearTestingText: Boolean = true, issue: StartIssue? = null) {
         startIndicator?.cancel()
         if (running != uiState.value.isRunning) {
             sampleJob?.cancel()
@@ -1034,9 +1038,7 @@ class MainViewModel(
         }
         if (!running || clearTestingText) testRequests.invalidateCurrent()
         _uiState.update { state ->
-            state.copy(
-                isRunning = running,
-                connecting = false,
+            state.serviceResult(running, issue).copy(
                 isTesting = testRequests.isTesting,
                 status = if (!clearTestingText && state.isRunning == running) state.status
                 else if (running) MainStatus.Connected else MainStatus.Disconnected

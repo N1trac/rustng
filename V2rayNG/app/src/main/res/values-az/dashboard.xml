@@ -22,4 +22,7 @@
     <string name="rust_unpin">Sevimlilərdən sil</string>
     <string name="rust_none">Nəticə tapılmadı</string>
     <string name="rust_choose">Server seçin</string>
+    <string name="dashboard_start_timeout">Xidmət 15 saniyə ərzində cavab vermədi.</string>
+    <string name="dashboard_permission_required">Qoşulmaq üçün Android-ə VPN-i başlatmağa icazə verin.</string>
+    <string name="dashboard_retry">Yenidən cəhd et</string>
 </resources>

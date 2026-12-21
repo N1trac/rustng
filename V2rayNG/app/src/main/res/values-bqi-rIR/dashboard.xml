@@ -22,4 +22,7 @@
     <string name="rust_unpin">وَرگرتن ز دوس‌داریا</string>
     <string name="rust_none">چی پیدا نوابی</string>
     <string name="rust_choose">سرور پسند کو</string>
+    <string name="dashboard_start_timeout">سرویس تا ۱۵ ثانیه جواب ندا.</string>
+    <string name="dashboard_permission_required">سی وصل وابی، اجازه بده اندروید VPN نه روشن کنه.</string>
+    <string name="dashboard_retry">دوباره امتحان کن</string>
 </resources>

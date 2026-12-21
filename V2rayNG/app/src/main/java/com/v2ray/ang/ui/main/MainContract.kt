@@ -24,6 +24,7 @@ data class MainUiState(
     val serverName: String = "",
     val serverDetails: String = "",
     val connecting: Boolean = false,
+    val startIssue: StartIssue? = null,
     val isRunning: Boolean = false,
     val isTesting: Boolean = false,
     val status: MainStatus = MainStatus.Disconnected,
@@ -43,6 +44,7 @@ sealed interface MainAction {
     data object Initialize : MainAction
     data object RefreshGroups : MainAction
     data object ToggleService : MainAction
+    data object RetryStart : MainAction
     data object TestCurrentServer : MainAction
     data object TestAllServers : MainAction
     data object TestRealAllServers : MainAction
