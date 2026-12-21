@@ -323,6 +323,10 @@ private fun ServerListItem(
             .padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = if (display.compact) 6.dp else 12.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (isSelected && !doubleColumnDisplay) {
+                Icon(painterResource(R.drawable.ic_sakura_paw), null,
+                    Modifier.padding(end = 8.dp).size(18.dp), tint = colors.onPrimaryContainer)
+            }
             Text(row.remarks, Modifier.weight(1f),
                 style = if (display.compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
                 maxLines = if (display.compact) 1 else 2, overflow = TextOverflow.Ellipsis)

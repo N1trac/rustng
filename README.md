@@ -1,90 +1,65 @@
-# v2rayNG
+![RustNG · Sakura](docs/sakura.svg)
 
-A V2Ray client for Android, support [Xray core](https://github.com/XTLS/Xray-core) and [v2fly core](https://github.com/v2fly/v2ray-core)
+# RustNG для Android
 
-[![API](https://img.shields.io/badge/API-24%2B-yellow.svg?style=flat)](https://developer.android.com/about/versions/lollipop)
-[![Kotlin Version](https://img.shields.io/badge/Kotlin-2.4.0-blue.svg)](https://kotlinlang.org)
-[![GitHub commit activity](https://img.shields.io/github/commit-activity/m/2dust/v2rayNG)](https://github.com/2dust/v2rayNG/commits/master)
-[![CodeFactor](https://www.codefactor.io/repository/github/2dust/v2rayng/badge)](https://www.codefactor.io/repository/github/2dust/v2rayng)
-[![GitHub Releases](https://img.shields.io/github/downloads/2dust/v2rayNG/latest/total?logo=github)](https://github.com/2dust/v2rayNG/releases)
-[![Chat on Telegram](https://img.shields.io/badge/Chat%20on-Telegram-brightgreen.svg)](https://t.me/v2rayn)
+[**Предварительный релиз 1.1.0**](https://github.com/N1trac/rustng/releases/tag/v1.1.0) · [Конфиденциальность](RUSTNG-PRIVACY.md) · [Сообщить об ошибке](https://github.com/N1trac/rustng/issues/new)
 
----
+RustNG — независимый форк [v2rayNG](https://github.com/2dust/v2rayNG) с интерфейсом Material 3. За соединение отвечает Xray. Модули на Rust разбирают подписки и участвуют в проверке задержки. **Серверов и подписок в комплекте нет.**
 
-## Download / 下载
+## Установка
 
-Download the latest release here:
+| Устройство | Установочный файл |
+| --- | --- |
+| Большинство современных телефонов и планшетов Android | [Скачать ARM64](https://github.com/N1trac/rustng/releases/download/v1.1.0/RustNG_1.1.0_arm64-v8a.apk) |
+| Эмуляторы и устройства с Android x86-64 | [Скачать x86_64](https://github.com/N1trac/rustng/releases/download/v1.1.0/RustNG_1.1.0_x86_64.apk) |
 
-在这里下载最新版本：
+Оба APK рассчитаны на 64-битные устройства с Android 7.0 или новее. RustNG можно установить рядом с v2rayNG. У каждого приложения свои настройки и профили. Для обновления RustNG 1.0.x с той же подписью установите APK поверх текущей версии. Удалять приложение не нужно.
 
-[https://github.com/2dust/v2rayNG/releases](https://github.com/2dust/v2rayNG/releases)
+<details>
+<summary>Проверка APK</summary>
 
-> [!TIP]
-> v2rayNG is the mobile version. For the desktop version, please visit the v2rayN \
-> v2rayNG 是手机版，电脑版请访问 v2rayN
->
-> https://github.com/2dust/v2rayN
+[Контрольные суммы SHA-256](https://github.com/N1trac/rustng/releases/download/v1.1.0/SHA256SUMS.txt) · [Лицензия](https://github.com/N1trac/rustng/releases/download/v1.1.0/LICENSE.txt)
 
----
-
-### Geoip and Geosite
-
-- geoip.dat and geosite.dat files are in `Android/data/com.v2ray.ang/files/assets` (path may differ on some Android device)
-- download feature will get enhanced version in this [repo](https://github.com/Loyalsoldier/v2ray-rules-dat) (note: it needs a working proxy)
-- latest official [domain list](https://github.com/Loyalsoldier/v2ray-rules-dat) and [ip list](https://github.com/Loyalsoldier/geoip) can be imported manually
-- possible to use a third-party dat file in the same folder, like [h2y](https://guide.v2fly.org/routing/sitedata.html#%E5%A4%96%E7%BD%AE%E7%9A%84%E5%9F%9F%E5%90%8D%E6%96%87%E4%BB%B6)
-
-More in our [wiki](https://github.com/2dust/v2rayNG/wiki)
-
-### Geoip 与 Geosite
-
-- geoip.dat 和 geosite.dat 文件位于 `Android/data/com.v2ray.ang/files/assets`（部分设备路径可能不同）
-- 下载功能将获取该 [仓库](https://github.com/Loyalsoldier/v2ray-rules-dat) 中的增强版本（注意：此功能需要一个可用的代理）
-- 最新官方 [域名列表](https://github.com/Loyalsoldier/v2ray-rules-dat) 和 [IP 列表](https://github.com/Loyalsoldier/geoip) 可手动导入
-- 也可在同一文件夹中使用第三方 dat 文件，例如 [h2y](https://guide.v2fly.org/routing/sitedata.html#%E5%A4%96%E7%BD%AE%E7%9A%84%E5%9F%9F%E5%90%8D%E6%96%87%E4%BB%B6)
-
-更多内容请见我们的 [wiki](https://github.com/2dust/v2rayNG/wiki)
-
----
-
-## Development guide / 开发指南
-
-### Note
-
-- Android project under the V2rayNG folder can be compiled directly in Android Studio, or using the Gradle wrapper. But the v2ray core inside the aar is (probably) outdated.
-- The aar can be compiled from the Golang project [AndroidLibV2rayLite](https://github.com/2dust/AndroidLibV2rayLite) or [AndroidLibXrayLite](https://github.com/2dust/AndroidLibXrayLite). For a quick start, read the guides for [Go Mobile](https://github.com/golang/go/wiki/Mobile) and [Makefiles for Go Developers](https://tutorialedge.net/golang/makefiles-for-go-developers/).
-- v2rayNG can run on Android Emulators. For WSA, VPN permission needs to be granted via `appops set [package name] ACTIVATE_VPN allow`.
-
-### 提示
-
-- V2rayNG 文件夹下的 Android 项目可直接在 Android Studio 中编译，或使用 Gradle wrapper 编译。但 aar 内置的 v2ray core（可能）已过时。
-- aar 可由 Golang 项目 [AndroidLibV2rayLite](https://github.com/2dust/AndroidLibV2rayLite) 或 [AndroidLibXrayLite](https://github.com/2dust/AndroidLibXrayLite) 编译而成。快速入门可参考 [Go Mobile](https://github.com/golang/go/wiki/Mobile) 指南和 [Makefiles for Go Developers](https://tutorialedge.net/golang/makefiles-for-go-developers/)。
-- v2rayNG 可在 Android 模拟器上运行。对于 WSA，需要通过 `appops set [package name] ACTIVATE_VPN allow` 授予 VPN 权限。
-
----
-
-
-## GPG Verification / GPG 签名校验
-
-Release files are signed with GPG to verify authenticity and integrity, helping prevent mirror, ISP, or CDN hijacking.
-
-发布文件已使用 GPG 签名，可用于校验文件真实性与完整性，预防镜像站、运营商或 CDN 劫持。
-
-### Fingerprint / 公钥指纹
+Отпечаток сертификата подписи APK (SHA-256)
 
 ```text
-7694 5E9F 3E9A 168F 8070 F195 805D 661C
-134D FAF6 8903 C199 463C 31E5 AE90 3AE0
+8b04109d6bee54b1e4afef411901b1142a87e74a5a863b4c058b526f029799c5
 ```
 
----
+</details>
 
-## Community / 社区
+## Первое подключение
 
-Telegram Group / Telegram 群组：
+1. Откройте **Подписки** и импортируйте свой профиль или ссылку на подписку. Для QR-кода есть сканер в правом верхнем углу главного экрана.
+2. Выберите сервер. В одноколоночном списке у выбранного профиля появится лапка. Звезда добавляет профиль в избранное.
+3. Вернитесь на **Главную**, нажмите на кота и подтвердите запрос Android. Спящий кот `-_-` означает, что VPN выключен. При подключении он подмигивает, а когда VPN работает, открывает глаза. Доступность самого сервера можно проверить отдельно.
 
-[https://t.me/v2rayN](https://t.me/v2rayN)
+На главном экране видны скорость, трафик, время подключения и задержка. Для больших подписок есть поиск, сортировка и компактный список. В настройках можно выбрать AMOLED или включить динамические цвета Android 12+. Для розово-сиреневой палитры Sakura выключите «Динамические цвета».
 
-Telegram Channel / Telegram 频道：
+## Сборка из исходников
 
-[https://t.me/github_2dust](https://t.me/github_2dust)
+Понадобятся JDK, Android SDK и NDK, Rust, Cargo и `cargo-ndk`. Версии инструментов и шаги подготовки нативных библиотек приведены в [конфигурации сборки](.github/workflows/build.yml) и [Gradle](V2rayNG/app/build.gradle.kts).
+
+```sh
+git clone --branch feat/rust-core --recurse-submodules https://github.com/N1trac/rustng.git
+cd rustng
+rustup target add aarch64-linux-android x86_64-linux-android
+cargo install cargo-ndk --locked
+```
+
+Задайте `NDK_HOME` и `ANDROID_NDK_HOME` для установленного NDK. Соберите HEV через [compile-hevtun.sh](compile-hevtun.sh) и скопируйте содержимое `libs/` в `V2rayNG/app/libs/`. Поместите туда же `libv2ray.aar` из [AndroidLibXrayLite](https://github.com/2dust/AndroidLibXrayLite/releases) для ревизии, указанной в подмодуле. GitHub-архив исходников не включает подмодули.
+
+```sh
+cd V2rayNG
+./gradlew -PenableRustCore=true -PenableRustTun=false :app:assemblePlaystoreDebug :app:testPlaystoreDebugUnitTest
+cd ../rust-core
+cargo test --workspace --locked
+```
+
+## Проект
+
+Исходный клиент — [2dust/v2rayNG](https://github.com/2dust/v2rayNG). Сетевые компоненты — [Xray-core](https://github.com/XTLS/Xray-core), [AndroidLibXrayLite](https://github.com/2dust/AndroidLibXrayLite) и [hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel). Лицензия проекта — [GPLv3](LICENSE).
+
+Перед публикацией отчёта об ошибке удалите из него ссылки на подписки, адреса серверов, QR-коды, пароли и ключи.
+
+**English** · RustNG is an independent Android fork of v2rayNG with a Material 3 interface, Xray and Rust helpers. [Get the preview build](https://github.com/N1trac/rustng/releases/tag/v1.1.0) for 64-bit Android. Bring your own configuration.

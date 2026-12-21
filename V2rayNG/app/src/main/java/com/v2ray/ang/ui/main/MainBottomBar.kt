@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import com.v2ray.ang.R
 
 internal enum class MainTab(val label: Int, val icon: Int) {
-    Home(R.string.dashboard_home, R.drawable.ic_dashboard_home),
+    Home(R.string.dashboard_home, R.drawable.ic_sakura_cat),
     Subscriptions(R.string.dashboard_subscriptions, R.drawable.ic_subscriptions_24dp),
     Settings(R.string.title_settings, R.drawable.ic_settings_24dp)
 }
@@ -82,7 +82,7 @@ internal fun MainBottomBar(current: MainTab, onSelect: (MainTab) -> Unit) {
                         Icon(
                             painter = painterResource(tab.icon),
                             contentDescription = stringResource(tab.label),
-                            modifier = Modifier.size(22.dp).graphicsLayer {
+                            modifier = Modifier.size(24.dp).graphicsLayer {
                                 scaleX = scale.value
                                 scaleY = scale.value
                             },

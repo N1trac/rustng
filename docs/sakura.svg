@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="heading">
+<title id="heading">RustNG · Sakura — Android VPN client</title>
+<defs>
+  <linearGradient id="sky" x2="95%" y2="35%">
+    <stop stop-color="#FFF1FA"/><stop offset=".5" stop-color="#EFE3FF"/><stop offset="1" stop-color="#C4B2FF"/>
+  </linearGradient>
+  <clipPath id="frame"><rect width="1200" height="360" rx="40"/></clipPath>
+</defs>
+<g clip-path="url(#frame)">
+<rect width="1200" height="360" fill="url(#sky)"/>
+<circle cx="912" cy="173" r="217" fill="#FFF" opacity=".23"/>
+<circle cx="912" cy="173" r="191" fill="none" stroke="#FFF" stroke-width="2" stroke-dasharray="4 12" stroke-linecap="round"/>
+<circle cx="912" cy="173" r="162" fill="#FFF7F5"/>
+<g opacity=".5" transform="translate(0 -32)"><path fill="#fff9ff" d="M0 288Q43 253 87 287Q171 250 222 298Q259 274 316 311Q361 281 417 316Q500 278 551 320Q635 265 681 302Q750 228 824 290Q873 237 955 284Q1035 211 1102 263Q1149 228 1200 240V360H0Z"/></g>
+<path d="M609,119q0,24 24,24q-24,0 -24,24q0,-24 -24,-24q24,0 24,-24Z" fill="#FFFFFF"/>
+<path d="M653,98q0,10 10,10q-10,0 -10,10q0,-10 -10,-10q10,0 10,-10Z" fill="#B191EC"/>
+<path d="M1140,89q0,20 20,20q-20,0 -20,20q0,-20 -20,-20q20,0 20,-20Z" fill="#FFF5B3"/>
+<path d="M753,76q0,16 16,16q-16,0 -16,16q0,-16 -16,-16q16,0 16,-16Z" fill="#FFF"/>
+<path d="M699,204q0,14 14,14q-14,0 -14,14q0,-14 -14,-14q14,0 14,-14Z" fill="#FFF"/>
+<path d="M1100,193q0,9 9,9q-9,0 -9,9q0,-9 -9,-9q9,0 9,-9Z" fill="#FFFFFF"/>
+<path d="M497,58q0,11 11,11q-11,0 -11,11q0,-11 -11,-11q11,0 11,-11Z" fill="#FFADC7"/>
+<path transform="translate(578 65) rotate(55) scale(0.93)" fill="#FFABC8" d="M0 16Q-19 -5 -5 -13L0 -9L4 -14Q18 -8 0 16Z"/><path transform="translate(640 241) rotate(-50) scale(0.78)" fill="#FFABC8" d="M0 16Q-19 -5 -5 -13L0 -9L4 -14Q18 -8 0 16Z"/><path transform="translate(704 132) rotate(34) scale(0.48)" fill="#FFABC8" d="M0 16Q-19 -5 -5 -13L0 -9L4 -14Q18 -8 0 16Z"/><path transform="translate(1087 64) rotate(-46) scale(0.85)" fill="#FFABC8" d="M0 16Q-19 -5 -5 -13L0 -9L4 -14Q18 -8 0 16Z"/><path transform="translate(1166 176) rotate(41) scale(0.62)" fill="#FFABC8" d="M0 16Q-19 -5 -5 -13L0 -9L4 -14Q18 -8 0 16Z"/>
+<g transform="translate(674.4 -71.6) scale(4.4)">
+<path d="M28,49Q25,22 33,31L44,39Q54,36 64,39L75,31Q83,22 80,49C90,65 79,78 54,78C29,78 18,65 28,49Z" fill="#FFFAF3"/>
+<path d="M25,57C30,75 76,81 83,56Q86,78 54,78Q24,78 25,57Z" fill="#E6D7F2"/>
+<path d="M32,45L32,35L40,41ZM76,45L76,35L68,41Z" fill="#FF93B3"/>
+<path d="M44,39Q46,48 49,38Q54,52 57,38Q60,47 63,39Q54,37 44,39Z" fill="#E6D7F2"/>
+<path d="M28,49Q25,22 33,31L44,39Q54,36 64,39L75,31Q83,22 80,49C90,65 79,78 54,78C29,78 18,65 28,49Z" fill="none" stroke="#422F57" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M29,62a5,2.7 0 1,0 10,0a5,2.7 0 1,0 -10,0Z" fill="#FFA6BF"/>
+<path d="M69,62a5,2.7 0 1,0 10,0a5,2.7 0 1,0 -10,0Z" fill="#FFA6BF"/>
+<path d="M32,62L33,61M35,63L36,62M72,62L73,61M75,63L76,62" fill="none" stroke="#FFFAF3" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M35,55H46M49,64H59M62,55H73" fill="none" stroke="#422F57" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M74,36C69,27 63,36 68,39C60,42 67,51 72,45C74,54 83,48 79,43C88,43 85,33 79,36C81,29 74,29 74,36Z" fill="#FF93B3" stroke="#422F57" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M71.5,40.5a3,3 0 1,0 6,0a3,3 0 1,0 -6,0Z" fill="#FFDE7F"/>
+<path d="M45,29q0,5 5,5q-5,0 -5,5q0,-5 -5,-5q5,0 5,-5Z" fill="#FFDE7F"/>
+<path d="M81,66q0,4 4,4q-4,0 -4,4q0,-4 -4,-4q4,0 4,-4Z" fill="#FFFAF3"/>
+<path d="M24,40q0,3 3,3q-3,0 -3,3q0,-3 -3,-3q3,0 3,-3Z" fill="#FFFAF3"/>
+</g>
+<path fill="#fff9ff" d="M0 288Q43 253 87 287Q171 250 222 298Q259 274 316 311Q361 281 417 316Q500 278 551 320Q635 265 681 302Q750 228 824 290Q873 237 955 284Q1035 211 1102 263Q1149 228 1200 240V360H0Z"/>
+<g transform="translate(833 270) scale(3.2)"><path d="M-9,0a9,7 0 1,0 18,0a9,7 0 1,0 -18,0Z" fill="#FFFAF3"/>
+<path d="M-9,0C-9,-10 9,-10 9,0Q9,5 0,5Q-9,5 -9,0Z" fill="none" stroke="#422F57" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-3,1v3M3,1v3" fill="none" stroke="#422F57" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g transform="translate(987 270) scale(3.2)"><path d="M-9,0a9,7 0 1,0 18,0a9,7 0 1,0 -18,0Z" fill="#FFFAF3"/>
+<path d="M-9,0C-9,-10 9,-10 9,0Q9,5 0,5Q-9,5 -9,0Z" fill="none" stroke="#422F57" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-3,1v3M3,1v3" fill="none" stroke="#422F57" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g font-family="Segoe UI,DejaVu Sans,sans-serif">
+<rect x="76" y="58" width="223" height="42" rx="21" fill="#FAD1E5"/>
+<text x="100" y="86" fill="#803457" font-size="19" font-weight="700" letter-spacing="3">SAKURA  1.1.0</text>
+<text x="70" y="206" fill="#39294F" font-size="118" font-weight="800" letter-spacing="-6">Rust<tspan fill="#7853BB">NG</tspan></text>
+<text x="79" y="257" fill="#635071" font-size="29" font-weight="500">Android VPN  ·  Xray  +  Rust</text>
+</g>
+</g>
+</svg>

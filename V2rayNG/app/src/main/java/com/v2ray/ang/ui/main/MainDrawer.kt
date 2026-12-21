@@ -2,6 +2,9 @@ package com.v2ray.ang.ui.main
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -69,8 +73,11 @@ internal fun MainNavigationMenu(onNavigate: (MainDestination) -> Unit) {
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text(stringResource(R.string.title_settings), style = MaterialTheme.typography.headlineLarge,
-            modifier = Modifier.padding(start = 8.dp, top = 12.dp, bottom = 4.dp))
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.title_settings), style = MaterialTheme.typography.headlineLarge,
+                modifier = Modifier.weight(1f))
+            Image(painterResource(R.drawable.sakura_wink), null, Modifier.size(72.dp))
+        }
         var query by rememberSaveable { mutableStateOf("") }
         OutlinedTextField(
             value = query,
