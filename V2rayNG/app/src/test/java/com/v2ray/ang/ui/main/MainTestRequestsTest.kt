@@ -9,6 +9,17 @@ import org.junit.jupiter.api.Test
 
 class MainTestRequestsTest {
     @Test
+    fun timeoutReleasesOnlyItsOwnPingAndRejectsLateResponses() {
+        val requests = MainTestRequests()
+        val expired = requests.beginCurrent()
+        assertTrue(requests.completeCurrent(expired))
+        assertFalse(requests.isTesting)
+        val retry = requests.beginCurrent()
+        assertFalse(requests.completeCurrent(expired))
+        assertTrue(requests.completeCurrent(retry))
+    }
+
+    @Test
     fun onlyTheLatestCurrentRequestCanFinishOnce() {
         val requests = MainTestRequests()
         assertFalse(requests.isTesting)

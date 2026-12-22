@@ -45,7 +45,7 @@
 <path d="M-3,1v3M3,1v3" fill="none" stroke="#422F57" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></g>
 <g font-family="Segoe UI,DejaVu Sans,sans-serif">
 <rect x="76" y="58" width="223" height="42" rx="21" fill="#FAD1E5"/>
-<text x="100" y="86" fill="#803457" font-size="19" font-weight="700" letter-spacing="3">SAKURA  1.1.1</text>
+<text x="100" y="86" fill="#803457" font-size="19" font-weight="700" letter-spacing="3">SAKURA  1.1.2</text>
 <text x="70" y="206" fill="#39294F" font-size="118" font-weight="800" letter-spacing="-6">Rust<tspan fill="#7853BB">NG</tspan></text>
 <text x="79" y="257" fill="#635071" font-size="29" font-weight="500">Android VPN  ·  Xray  +  Rust</text>
 </g>

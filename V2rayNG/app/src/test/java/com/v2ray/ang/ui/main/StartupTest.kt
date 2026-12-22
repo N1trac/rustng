@@ -7,6 +7,36 @@ class StartupTest {
     private val pending = MainUiState(selectedGuid = "one").beginStart()
 
     @Test
+    fun rejectedDispatchImmediatelyEnablesRetryWithoutStartingTimer() {
+        val rejected = MainUiState(selectedGuid = "one").beginStart(accepted = false)
+        assertFalse(rejected.connecting)
+        assertTrue(rejected.canRetryStart)
+        assertSame(rejected, rejected.expireStart("one"))
+        assertNull(rejected.beginStart().startIssue)
+    }
+
+    @Test
+    fun switchingProfilesDoesNotReusePingOrSubscriptionDetails() {
+        val current = MainUiState(selectedGuid = "one", isRunning = true,
+            serverName = "old", activeSubscriptionId = "group",
+            status = MainStatus.ConnectionTest(com.v2ray.ang.dto.ConnectionTestResult(17)))
+        assertSame(current, current.withSelection("one"))
+        val next = current.withSelection("two")
+        assertNull(next.activeSubscriptionId)
+        assertEquals("", next.serverName)
+        assertEquals(MainStatus.Connected, next.status)
+        assertFalse(current.copy(isTesting = true).withSelection("two").isTesting)
+    }
+
+    @Test
+    fun switchingProfilesKeepsBulkProgress() {
+        val current = MainUiState(selectedGuid = "one", isTesting = true, status = MainStatus.TestProgress("4"))
+        val next = current.withSelection("two", bulkTesting = true)
+        assertTrue(next.isTesting)
+        assertEquals(current.status, next.status)
+    }
+
+    @Test
     fun timeoutAllowsRetryAndLateSuccessClearsMessage() {
         val expired = pending.expireStart("one")
         assertEquals(StartIssue.Timeout, expired.startIssue)

@@ -25,4 +25,5 @@
     <string name="dashboard_start_timeout">১৫ সেকেন্ডের মধ্যে পরিষেবা থেকে সাড়া পাওয়া যায়নি।</string>
     <string name="dashboard_permission_required">সংযোগ করতে Android-কে VPN চালু করার অনুমতি দিন।</string>
     <string name="dashboard_retry">আবার চেষ্টা করুন</string>
+    <string name="dashboard_ping_timeout">৩০ সেকেন্ডে সংযোগ পরীক্ষার উত্তর পাওয়া যায়নি। আবার চেষ্টা করুন।</string>
 </resources>

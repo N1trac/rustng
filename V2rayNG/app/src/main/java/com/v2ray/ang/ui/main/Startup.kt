@@ -9,10 +9,24 @@ sealed interface StartIssue {
 internal val MainUiState.canRetryStart: Boolean
     get() = startIssue != null && !connecting && !isRunning && !selectedGuid.isNullOrBlank()
 
-internal fun MainUiState.withSelection(guid: String?) =
-    if (guid == selectedGuid) this else copy(selectedGuid = guid, startIssue = null, connecting = false)
+internal fun MainUiState.withSelection(guid: String?, bulkTesting: Boolean = false): MainUiState {
+    if (guid == selectedGuid) return this
+    return copy(
+        selectedGuid = guid, startIssue = null, connecting = false,
+        serverName = "", serverDetails = "", activeSubscriptionId = null,
+        isTesting = bulkTesting,
+        status = when {
+            bulkTesting -> if (status is MainStatus.TestProgress) status else MainStatus.Testing
+            isRunning -> MainStatus.Connected
+            else -> MainStatus.Disconnected
+        }
+    )
+}
 
-internal fun MainUiState.beginStart() = copy(connecting = !isRunning, startIssue = null)
+internal fun MainUiState.beginStart(accepted: Boolean = true) = copy(
+    connecting = accepted && !isRunning,
+    startIssue = if (accepted || isRunning) null else StartIssue.Failed(null)
+)
 
 internal fun MainUiState.expireStart(guid: String?) =
     if (!connecting || isRunning || selectedGuid != guid) this

@@ -25,4 +25,5 @@
     <string name="dashboard_start_timeout">服务在 15 秒内未响应。</string>
     <string name="dashboard_permission_required">请允许 Android 启动 VPN 以建立连接。</string>
     <string name="dashboard_retry">重试</string>
+    <string name="dashboard_ping_timeout">连接测试在 30 秒内未收到响应，请重试。</string>
 </resources>

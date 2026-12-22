@@ -25,4 +25,5 @@
     <string name="dashboard_start_timeout">سرویس تا ۱۵ ثانیه جواب ندا.</string>
     <string name="dashboard_permission_required">سی وصل وابی، اجازه بده اندروید VPN نه روشن کنه.</string>
     <string name="dashboard_retry">دوباره امتحان کن</string>
+    <string name="dashboard_ping_timeout">تا ۳۰ ثانیه جواب آزمایش وصل وابی نیومد. دوباره امتحان کن.</string>
 </resources>

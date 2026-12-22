@@ -25,4 +25,5 @@
     <string name="dashboard_start_timeout">سرویس در ۱۵ ثانیه پاسخ نداد.</string>
     <string name="dashboard_permission_required">برای اتصال به اندروید اجازه دهید VPN را راه‌اندازی کند.</string>
     <string name="dashboard_retry">تلاش دوباره</string>
+    <string name="dashboard_ping_timeout">آزمایش اتصال پس از ۳۰ ثانیه پاسخی نگرفت. دوباره تلاش کنید.</string>
 </resources>

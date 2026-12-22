@@ -95,6 +95,7 @@ class MainViewModel(
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
 
     private var startIndicator: Job? = null
+    private var pingTimeout: Job? = null
     private var sampleJob: Job? = null
     private val baseline = MutableStateFlow<TrafficReading?>(null)
 
@@ -148,9 +149,10 @@ class MainViewModel(
         _uiState.update { if (it.isRunning) it else it.copy(startIssue = StartIssue.Permission) }
     }
 
-    internal fun showConnecting() {
+    internal fun onStartDispatched(accepted: Boolean) {
         startIndicator?.cancel()
-        _uiState.update { it.beginStart() }
+        _uiState.update { it.beginStart(accepted) }
+        if (!uiState.value.connecting) return
         val guid = uiState.value.selectedGuid
         startIndicator = viewModelScope.launch {
             // A launch rejected by Android may produce no service event.
@@ -258,6 +260,7 @@ class MainViewModel(
             MainServiceEvent.StateStopSuccess -> updateRunningState(false)
             is MainServiceEvent.MeasureDelayResult -> {
                 if (!uiState.value.isRunning || !testRequests.completeCurrent(event.requestId)) return
+                pingTimeout?.cancel()
                 _uiState.update { it.copy(isTesting = testRequests.isTesting, status = MainStatus.ConnectionTest(event.result)) }
             }
 
@@ -335,6 +338,7 @@ class MainViewModel(
     internal fun formatStatus(status: MainStatus): String = when (status) {
         MainStatus.Disconnected -> dataSource.getString(R.string.connection_not_connected)
         MainStatus.Connected -> dataSource.getString(R.string.connection_connected)
+        MainStatus.PingTimeout -> dataSource.getString(R.string.dashboard_ping_timeout)
         MainStatus.Testing -> dataSource.getString(R.string.connection_test_testing)
         is MainStatus.TestProgress -> dataSource.getString(
             R.string.connection_running_task_left,
@@ -567,13 +571,13 @@ class MainViewModel(
                 groupCountFlows.keys.removeAll { it !in validIds }
                 groupLoadMutexes.keys.removeAll { it !in validIds }
 
-                _uiState.update {
-                    it.withSelection(dataSource.getSelectServer()).copy(
-                        groups = groups,
-                        selectedGroupId = selectedGroup,
-                    )
+                val beforeRead = uiState.value.selectedGuid
+                val savedGuid = dataSource.getSelectServer()
+                withContext(Dispatchers.Main.immediate) {
+                    // A user selection made during the storage read takes precedence.
+                    val guid = if (uiState.value.selectedGuid == beforeRead) savedGuid else uiState.value.selectedGuid
+                    applySelection(guid) { it.copy(groups = groups, selectedGroupId = selectedGroup) }
                 }
-                refreshServerName(uiState.value.selectedGuid)
                 groups.forEach { mutableServerGroupState(it.id) }
 
                 if (groups.isEmpty()) {
@@ -665,8 +669,7 @@ class MainViewModel(
                             toast(dataSource.getString(R.string.title_update_subscription_result, result.configCount, result.successCount, result.failureCount, result.skipCount))
                     }
                     if (result.configCount > 0) {
-                        setupGroupTab(forceRefresh = true)
-                        refreshSelectedGuid()
+                        withContext(Dispatchers.Main.immediate) { setupGroupTab(forceRefresh = true) }
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -875,13 +878,15 @@ class MainViewModel(
 
     fun updateSelectedGuid(guid: String) {
         dataSource.setSelectServer(guid)
-        _uiState.update { it.withSelection(guid).copy(serverName = "", serverDetails = "") }
-        refreshServerName(guid)
+        applySelection(guid)
     }
 
-    fun refreshSelectedGuid() {
-        val guid = dataSource.getSelectServer()
-        _uiState.update { it.withSelection(guid) }
+    private fun applySelection(guid: String?, transform: (MainUiState) -> MainUiState = { it }) {
+        if (guid != uiState.value.selectedGuid) {
+            startIndicator?.cancel()
+            invalidateCurrentPing()
+        }
+        _uiState.update { transform(it.withSelection(guid, testRequests.bulk != null)) }
         refreshServerName(guid)
     }
 
@@ -919,7 +924,7 @@ class MainViewModel(
         bulkTestJob?.cancel()
         bulkTestJob = null
         testRequests.cancelBulk()
-        testRequests.invalidateCurrent()
+        invalidateCurrentPing()
         cancelPendingTestResults()
         resetTestStatus()
         dataSource.cancelAllPing()
@@ -988,10 +993,22 @@ class MainViewModel(
         pendingTestResults.clear()
     }
 
+    private fun invalidateCurrentPing() {
+        pingTimeout?.cancel()
+        pingTimeout = null
+        testRequests.invalidateCurrent()
+    }
+
     fun testCurrentServerRealPing() {
-        if (!uiState.value.isRunning) return
+        if (!uiState.value.isRunning || testRequests.isTesting) return
         val requestId = testRequests.beginCurrent()
         _uiState.update { it.copy(isTesting = true, status = MainStatus.Testing) }
+        pingTimeout = viewModelScope.launch {
+            delay(30_000)
+            if (testRequests.completeCurrent(requestId)) {
+                _uiState.update { it.copy(isTesting = testRequests.isTesting, status = MainStatus.PingTimeout) }
+            }
+        }
         dataSource.testCurrentServerRealPing(requestId)
     }
 
@@ -1036,7 +1053,7 @@ class MainViewModel(
                 withContext(Dispatchers.Main.immediate) { baseline.value = sample }
             }
         }
-        if (!running || clearTestingText) testRequests.invalidateCurrent()
+        if (!running || clearTestingText) invalidateCurrentPing()
         _uiState.update { state ->
             state.serviceResult(running, issue).copy(
                 isTesting = testRequests.isTesting,
@@ -1054,7 +1071,6 @@ class MainViewModel(
         filterJob?.cancel()
         cancelAllPing()
         dataSource.close()
-        super.onCleared()
     }
 
     // ---------- Factory ----------

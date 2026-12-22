@@ -25,4 +25,5 @@
     <string name="dashboard_start_timeout">No reply from the service in 15 seconds.</string>
     <string name="dashboard_permission_required">Allow Android to start the VPN to connect.</string>
     <string name="dashboard_retry">Retry</string>
+    <string name="dashboard_ping_timeout">No reply to the connection test in 30 seconds. Try again.</string>
 </resources>

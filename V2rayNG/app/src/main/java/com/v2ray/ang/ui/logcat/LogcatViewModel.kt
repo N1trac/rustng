@@ -31,7 +31,10 @@ class LogcatViewModel(application: Application) : BaseViewModel(application) {
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    init { loadLogcat() }
+
     fun loadLogcat() {
+        if (isLoading.value) return
         val request = ++revision
         launchLoading {
             try {
@@ -70,6 +73,7 @@ class LogcatViewModel(application: Application) : BaseViewModel(application) {
     }
 
     fun clearLogcat() {
+        if (isLoading.value) return
         val request = ++revision
         launchLoading {
             try {

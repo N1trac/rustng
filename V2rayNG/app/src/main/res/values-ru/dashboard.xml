@@ -25,4 +25,5 @@
     <string name="dashboard_start_timeout">Служба не ответила за 15 секунд.</string>
     <string name="dashboard_permission_required">Для подключения разрешите Android запустить VPN.</string>
     <string name="dashboard_retry">Повторить</string>
+    <string name="dashboard_ping_timeout">Проверка соединения не получила ответа за 30 секунд. Повторите попытку.</string>
 </resources>

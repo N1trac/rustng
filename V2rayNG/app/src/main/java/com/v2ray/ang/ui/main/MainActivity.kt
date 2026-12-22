@@ -200,8 +200,7 @@ class MainActivity : HelperBaseComponentActivity() {
         ) {
             checkAndRequestPermission(PermissionType.ACCESS_LOCAL_NETWORK) {}
         }
-        mainViewModel.showConnecting()
-        LauncherManager.startService(this)
+        mainViewModel.onStartDispatched(LauncherManager.startServiceFromToggle(this))
     }
 
     private fun importManually(createConfigType: Int) {

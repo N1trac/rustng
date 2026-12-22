@@ -1,37 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">RustNG</string>
     <string name="app_widget_name">Keçid</string>
-    <string name="app_tile_name">Keçid</string>
     <string name="app_tile_first_use">Bu funksiyanı istifadə etməzdən əvvəl tətbiqə profil əlavə edin.</string>
-    <string name="navigation_drawer_open">Naviqasiya menyusunu açın</string>
-    <string name="navigation_drawer_close">Naviqasiya menyusunu bağlayın</string>
-    <string name="migration_success">Məlumatların köçürülməsi uğurla başa çatdı!</string>
-    <string name="action_stop_service">Xidməti saxla</string>
     <string name="action_ok">Oldu</string>
     <string name="action_cancel">Ləğv et</string>
-    <string name="migration_fail">Məlumatların köçürülməsi uğursuz oldu!</string>
-    <string name="pull_down_to_refresh">Yeniləmək üçün aşağı çəkin!</string>
 
     <!-- Notifications -->
     <string name="notification_channel_service">RustNG xidməti</string>
     <string name="notification_channel_subscription_updates">Abunəlik yenilənmələri</string>
     <string name="notification_channel_connection_checks">Bağlantı yoxlamaları</string>
     <string name="notification_action_stop_v2ray">Dayandır</string>
-    <string name="toast_permission_denied">İcazə rədd edildi</string>
-    <string name="toast_permission_denied_notification">Bildiriş icazəsi rədd edildi</string>
-    <string name="notification_action_more">Daha çoxu üçün toxunun</string>
     <string name="toast_services_start">Xidmət başladılır</string>
-    <string name="toast_services_stop">Xidmət dayandırılır</string>
     <string name="toast_services_success">Xidmət uğurla başladıldı</string>
     <string name="toast_services_failure">Xidməti başlatmaq olmadı</string>
 
     <!--ServerActivity-->
     <string name="title_server">Konfiqurasiya</string>
-    <string name="menu_item_add_config">Konfiqurasiya əlavə et</string>
     <string name="menu_item_save_config">Konfiqurasiyanı saxla</string>
-    <string name="menu_item_edit_config">Konfiqurasiyanı redaktə et</string>
-    <string name="menu_item_del_config">Konfiqurasiyanı sil</string>
     <string name="menu_item_import_config_qrcode">QR koddan idxal et</string>
     <string name="menu_item_import_config_clipboard">Mübadilə buferindən idxal et</string>
     <string name="menu_item_import_config_local">Yerli fayldan idxal et</string>
@@ -59,37 +44,23 @@
     <string name="server_lab_address">ünvan</string>
     <string name="server_lab_port">port</string>
     <string name="server_lab_id">id</string>
-    <string name="server_lab_alterid">alterId</string>
     <string name="server_lab_security">təhlükəsizlik</string>
     <string name="server_lab_network">Şəbəkə</string>
-    <string name="server_lab_more_function">Nəqliyyat protokolu</string>
     <string name="server_lab_head_type">başlıq növü</string>
     <string name="server_lab_mode_type">gRPC rejimi</string>
-    <string name="server_lab_request_host">host</string>
     <string name="server_lab_request_host_http">http host</string>
     <string name="server_lab_request_host_ws">ws host</string>
-    <string name="server_lab_request_host_httpupgrade">httpupgrade host</string>
-    <string name="server_lab_request_host_xhttp">xhttp host</string>
-    <string name="server_lab_request_host_h2">h2 host</string>
-    <string name="server_lab_request_host_quic">QUIC təhlükəsizliyi</string>
     <string name="server_lab_request_host_grpc">gRPC Authority</string>
     <string name="server_lab_path">yol</string>
     <string name="server_lab_path_ws">ws yolu</string>
     <string name="server_lab_path_httpupgrade">httpupgrade yolu</string>
     <string name="server_lab_path_xhttp">xhttp yolu</string>
     <string name="server_lab_path_h2">h2 yolu</string>
-    <string name="server_lab_path_quic">QUIC açarı</string>
     <string name="server_lab_path_kcp">kcp seed</string>
     <string name="server_lab_path_grpc">gRPC serviceName</string>
-    <string name="server_lab_stream_security" translatable="false">TLS</string>
     <string name="server_lab_stream_fingerprint">Barmaq izi</string>
-    <string name="server_lab_stream_alpn" translatable="false">ALPN</string>
     <string name="server_lab_allow_insecure">allowInsecure</string>
-    <string name="server_lab_sni" translatable="false">SNI</string>
-    <string name="server_lab_address3">ünvan</string>
-    <string name="server_lab_port3">port</string>
     <string name="server_lab_id3">şifrə</string>
-    <string name="server_lab_security3">təhlükəsizlik</string>
     <string name="server_lab_id4">Şifrə (istəyə bağlı)</string>
     <string name="server_lab_security4">İstifadəçi (istəyə bağlı)</string>
     <string name="server_lab_encryption">şifrələmə</string>
@@ -97,8 +68,6 @@
     <string name="server_lab_public_key">PublicKey</string>
     <string name="server_lab_preshared_key">PreSharedKey (istəyə bağlı)</string>
     <string name="server_lab_short_id">ShortId</string>
-    <string name="server_lab_spider_x" translatable="false">SpiderX</string>
-    <string name="server_lab_mldsa65_verify" translatable="false">mldsa65Verify</string>
     <string name="server_lab_secret_key">SecretKey</string>
     <string name="server_lab_reserved">Reserved (istəyə bağlı, vergüllə ayrılmış)</string>
     <string name="server_lab_local_address">Yerli ünvan (istəyə bağlı IPv4/IPv6, vergüllə ayrılmış)</string>
@@ -109,18 +78,11 @@
     <string name="server_lab_kcp_tti">mKCP TTI (istəyə bağlı, standart 50 ms)</string>
     <string name="toast_success">Uğurlu</string>
     <string name="toast_failure">Uğursuz</string>
-    <string name="toast_none_data">Əlçatan məlumat yoxdur</string>
-    <string name="toast_incorrect_protocol">Yanlış protokol</string>
     <string name="toast_decoding_failed">Dekodlaşdırma uğursuz oldu</string>
     <string name="title_file_chooser">Konfiqurasiya seçin</string>
     <string name="toast_require_file_manager">Zəhmət olmasa fayl menecerini quraşdırın.</string>
-    <string name="server_customize_config">Fərdi konfiqurasiya</string>
     <string name="toast_config_file_invalid">Yanlış konfiqurasiya</string>
-    <string name="server_lab_content">Məzmun</string>
-    <string name="toast_none_data_clipboard">Mübadilə buferində məlumat yoxdur</string>
     <string name="toast_invalid_url">Yanlış URL</string>
-    <string name="toast_insecure_url_protocol">Təhlükəsiz olmayan HTTP abunəlik URL-indən istifadə etməyin</string>
-    <string name="server_lab_need_inbound">Gələn portun tənzimləmələrə uyğun olduğundan əmin olun</string>
     <string name="toast_malformed_json">Yanlış konfiqurasiya.</string>
     <string name="server_lab_request_host6">Host (SNI) (istəyə bağlı)</string>
     <string name="toast_action_not_allowed">Fəaliyyətə icazə verilmir</string>
@@ -132,11 +94,9 @@
     <string name="server_lab_xhttp_mode">XHTTP Rejimi</string>
     <string name="server_lab_xhttp_extra">XHTTP Əlavə xam JSON, format: { XHTTPObject }</string>
     <string name="server_lab_final_mask">finalMask xam JSON, format: { FinalMaskObject }</string>
-    <string name="server_lab_ech_config_list" translatable="false">echConfigList</string>
     <string name="server_lab_verify_peer_cert_by_name">Qarşı tərəf sertifikatını ada görə doğrulayın</string>
     <string name="server_lab_pinned_ca256">Sertifikatın barmaq izi (SHA-256)</string>
     <string name="server_lab_browser_dialer">Brauzer Yığcısını aktivləşdirin</string>
-    <string name="server_lab_browser_dialer_tip">Yalnız xhttp (packet-up) və ws çıxışlarını dəstəkləyir; TLS ilə bağlı tənzimləmələr nəzərə alınmaya və ya ziddiyyət təşkil edə bilər</string>
     <string name="toast_allow_insecure_deprecated">Cari düyün şifrələnməmiş bağlantı istifadə edir. Ünsiyyətiniz avtoritar hökumətlər tərəfindən idarə olunan şəbəkə vasitəçiləri tərəfindən birbaşa izlənilə bilər.\nTəhlükəsizlik səbəbiylə, bu tür düyünlərə Xray core 26.2.6+ versiyası ilə qoşulmaq mümkün deyil.\nƏgər bu özünüzün yaratdığı düyündürsə, xahiş olunur TLS kimi təhlükəsizlik şifrələməsini aktivləşdirin və ya pinnedCA256 sertifikatını bərkidib istifadə edin.\nƏgər bu xidmət təminatçısının düyünüdürsə, texniki yenilənməni tamamlamaq üçün xidmət təminatçısı ilə əlaqə saxlayın. Xidmət təminatçısı əməkdaşlıq etməkdən imtina edərsə, istifadəçi təhlükəsizliyinə daha çox önəm verən başqa bir provayderə keçməyiniz tövsiyə olunur.\nƏtraflı məlumat üçün https://github.com/2dust/v2rayN/discussions/9460 ünvanına daxil olun</string>
     <string name="pinned_ca256_action_fetch">Sertifikatın barmaq izini əldə et</string>
     <string name="toast_fetch_cert_sha256_success">Sertifikatın barmaq izi uğurla əldə edildi</string>
@@ -144,23 +104,18 @@
 
     <!-- UserAssetActivity -->
     <string name="toast_asset_copy_failed">Fayl kopyalanması uğursuz oldu, zəhmət olmasa Fayl Menecerindən istifadə edin</string>
-    <string name="menu_item_add_asset">Resurs əlavə et</string>
     <string name="menu_item_add_file">Fayllar əlavə et</string>
     <string name="menu_item_add_url">URL əlavə et</string>
     <string name="menu_item_scan_qrcode">QR kodu skanla</string>
-    <string name="title_url" translatable="false">URL</string>
-    <string name="menu_item_download_file">Faylları endir</string>
     <string name="title_user_asset_add_url">Resurs URL-i əlavə et</string>
     <string name="msg_file_not_found">Fayl tapılmadı</string>
     <string name="msg_remark_is_duplicate">Bu ad artıq mövcuddur</string>
     <string name="asset_geo_files_sources">Geo fayl mənbəyi (istəyə bağlı)</string>
 
     <!-- PerAppProxyActivity -->
-    <string name="msg_dialog_progress">Yüklənir</string>
     <string name="menu_item_search">Axtar</string>
     <string name="menu_item_select_all">Hamısını seç</string>
     <string name="menu_item_invert_selection">Seçimi tərsinə çevir</string>
-    <string name="msg_enter_keywords">Açar sözləri daxil edin</string>
     <string name="switch_bypass_apps_mode">Yayınma Rejimi</string>
     <string name="menu_item_select_proxy_app">Proksi istifadə edəcək tətbiqləri avtomatik seç</string>
     <string name="msg_downloading_content">Məzmun endirilir</string>
@@ -175,7 +130,6 @@
     <string name="title_advanced">Ətraflı Tənzimləmələr</string>
     <string name="title_core_settings">Nüvə Tənzimləmələri</string>
     <string name="title_vpn_settings">VPN Tənzimləmələri</string>
-    <string name="title_pref_per_app_proxy">Tətbiq üzrə proksi</string>
     <string name="summary_pref_per_app_proxy">Ümumi: seçilmiş tətbiqlər proksidən istifadə edir, seçilməyənlər birbaşa qoşulur;\nYayınma rejimi: seçilmiş tətbiqlər birbaşa qoşulur, seçilməyənlər proksidən istifadə edir.\nProksi istifadə etməli olan tətbiqlərin avtomatik seçilməsi seçimi menyudadır.</string>
     <string name="title_pref_is_booted">Cihaz açılanda qoşul</string>
     <string name="summary_pref_is_booted">Cihaz işə düşdükdən sonra avtomatik olaraq seçilmiş serverə qoşulun. Android fonda başladılmanı məhdudlaşdıra bilər.</string>
@@ -225,7 +179,6 @@
     <string name="summary_pref_prefer_ipv6">Domen adlarını həll edərkən IPv6 ünvanlarına üstünlük verin</string>
 
     <string name="title_pref_remote_dns">Uzaq DNS (UDP/TCP/HTTPS/QUIC, istəyə bağlı)</string>
-    <string name="summary_pref_remote_dns" translatable="false">DNS</string>
 
     <string name="title_pref_vpn_dns">VPN DNS (yalnız IPv4/IPv6)</string>
     <string name="title_pref_vpn_bypass_lan">VPN rejimində LAN-ı yan keç</string>
@@ -236,17 +189,13 @@
 
 
     <string name="title_pref_domestic_dns">Birbaşa DNS (istəyə bağlı)</string>
-    <string name="summary_pref_domestic_dns" translatable="false">DNS</string>
 
     <string name="title_pref_dns_hosts">DNS host mənsubiyyətləri (format: domen:ünvan,…)</string>
-    <string name="summary_pref_dns_hosts">domen:ünvan,…</string>
 
     <string name="title_pref_delay_test_url">Real gecikmə sınağı URL-i</string>
-    <string name="summary_pref_delay_test_url" translatable="false">URL</string>
     <string name="title_pref_real_ping_concurrency">Eyni vaxtda aparılan real gecikmə sınaqları</string>
 
     <string name="title_pref_ip_api_url">Cari bağlantı məlumatı sınağı URL-i</string>
-    <string name="summary_pref_ip_api_url" translatable="false">URL</string>
 
     <string name="title_pref_proxy_sharing_enabled">LAN qoşulmalarına icazə ver</string>
     <string name="summary_pref_proxy_sharing_enabled">Digər cihazlar yerli proksi vasitəsilə sizin IP ünvanınızla proksiyə qoşula bilər. İcazəsiz qoşulmaların qarşısını almaq üçün yalnız etibarlı şəbəkələrdə aktivləşdirin</string>
@@ -255,18 +204,12 @@
     <string name="title_pref_socks_port">Yerli proksi portu</string>
     <string name="title_pref_enable_local_proxy">Yerli proksini aktivləşdir</string>
     <string name="summary_pref_enable_local_proxy">Qapalı olduqda, SOCKS proksi əlçatan olmur, buna görə də abunəlik yenilənmələri və bənzər əməliyyatlar proksidən istifadə edə bilmir</string>
-    <string name="title_pref_socks_enable_udp" translatable="false">SOCKS5 UDP</string>
     <string name="summary_pref_socks_enable_udp">UDP istifadə edərkən SOCKS5 doğrulama üsulu tam təhlükəsiz deyil.</string>
-    <string name="summary_pref_socks_port">Yerli proksi portu</string>
     <string name="title_pref_dynamic_socks_port">Dinamik yerli proksi portunu aktivləşdir</string>
     <string name="summary_pref_dynamic_socks_port">Hər gələn bağlantı üçün təsadüfi yerli proksi portundan istifadə edin</string>
     <string name="title_pref_socks_username">Yerli proksi istifadəçi adı (istəyə bağlı)</string>
-    <string name="summary_pref_socks_username">İstifadəçi adı</string>
     <string name="title_pref_socks_password">Yerli proksi şifrəsi (istəyə bağlı)</string>
-    <string name="summary_pref_socks_password">Şifrə</string>
 
-    <string name="title_pref_local_dns_port">Yerli DNS portu</string>
-    <string name="summary_pref_local_dns_port">Yerli DNS portu</string>
 
     <string name="title_pref_confirm_remove">Konfiqurasiya silinməsi təsdiqi</string>
     <string name="summary_pref_confirm_remove">Konfiqurasiya silinərkən istifadəçidən ikinci təsdiqin tələb olunub-olunmaması</string>
@@ -283,21 +226,15 @@
 
     <!-- AboutActivity -->
     <string name="title_pref_feedback">Əks-əlaqə</string>
-    <string name="summary_pref_feedback">GitHub-da təkliflərinizi bildirin və ya xətaları məruzə edin</string>
-    <string name="summary_pref_tg_group">Telegram qrupuna qoşulun</string>
-    <string name="toast_tg_app_not_found">Telegram tətbiqi tapılmadı</string>
     <string name="title_privacy_policy">Məxfilik siyasəti</string>
-    <string name="title_qr_code">QR kod</string>
     <string name="title_about">Haqqında</string>
     <string name="title_source_code">Mənbə kodu</string>
     <string name="title_oss_license">Açıq mənbə lisenziyaları</string>
     <string name="title_translators">Tərcüməçilər</string>
-    <string name="title_tg_channel">Telegram kanalı</string>
 
     <string name="title_pref_promotion">Təşviqat</string>
 
     <string name="title_pref_auto_update_subscription">Abunəlikləri avtomatik yenilə</string>
-    <string name="summary_pref_auto_update_subscription">Abunəliklərinizi arxa fonda təyin olunmuş intervallarla avtomatik yeniləyin. Cihazdan asılı olaraq bu funksiya həmişə işləməyə bilər</string>
     <string name="title_pref_auto_update_interval">Avtomatik yenilənmə intervalı (dəqiqə; minimum 15)</string>
 
     <string name="title_core_loglevel">Jurnal Səviyyəsi</string>
@@ -320,9 +257,6 @@
     <string name="title_root_lan_sharing">VPN-i LAN / modem rejimindəki cihazlarla paylaş (root istifadəçiləri)</string>
     <string name="summary_root_lan_sharing">Wi-Fi giriş nöqtəsi (hotspot) və USB modem rejiminə qoşulmuş cihazların trafikini VPN vasitəsilə yönləndirin.</string>
 
-    <string name="title_logcat" translatable="false">Logcat</string>
-    <string name="logcat_copy">Kopyala</string>
-    <string name="logcat_clear">Təmizlə</string>
     <string name="logcat_share">Jurnalı paylaş</string>
     <string name="title_service_restart">Xidməti yenidən başlat</string>
     <string name="title_del_all_config">Konfiqurasiyaları sil</string>
@@ -332,7 +266,6 @@
     <string name="title_sub_setting">Abunəliklər</string>
     <string name="sub_setting_remarks">Qeydlər</string>
     <string name="sub_setting_url">İstəyə bağlı URL</string>
-    <string name="sub_setting_user_agent" translatable="false">User Agent</string>
     <string name="sub_setting_request_headers">Sorğu Başlıqları (JSON formatında)</string>
     <string name="sub_setting_filter">Qeyd filtri (müntəzəm ifadə / regex)</string>
     <string name="sub_setting_enable">Yenilənməni aktivləşdir</string>
@@ -349,7 +282,6 @@
     <string name="title_real_ping_all_server">Real gecikmələri sınaqdan keçir</string>
     <string name="title_user_asset_setting">Resurs faylları</string>
     <string name="title_sort_by_test_results">Sınaq nəticələrinə görə çeşidlə</string>
-    <string name="title_filter_config">Konfiqurasiyaları filtrdən keçir</string>
     <string name="filter_config_all">Hamısı</string>
     <string name="summary_scan_qrcode">Kameranı açmaq və skan etmək üçün ekrana toxunun</string>
     <string name="title_del_duplicate_config_count">%d təkrar konfiqurasiya silinsin</string>
@@ -366,46 +298,30 @@
     </plurals>
     <string name="title_update_subscription_result">%1$d konfiqurasiya yeniləndi (%2$d uğurlu, %3$d uğursuz, %4$d ötürüldü)</string>
     <string name="title_update_subscription_no_subscription">Abunəlik yoxdur</string>
-    <string name="toast_server_not_found_in_group">Seçilmiş server cari qrupda tapılmadı</string>
     <string name="title_locate_selected_config">Seçilmiş konfiqurasiyanı tapın</string>
 
     <string name="tasker_start_service">Xidməti Başlat</string>
-    <string name="tasker_setting_confirm">Təsdiqlə</string>
 
     <!-- RoutingSettingActivity -->
     <string name="routing_settings_domain_strategy">Domen strategiyası</string>
     <string name="routing_settings_title">Marşrutlaşdırma Tənzimləmələri</string>
     <string name="routing_settings_tips">Qayda yalnız bütün konfiqurasiya edilmiş uyğunlaşma şərtləri yerinə yetirildikdə (VƏ) tətbiq olunur. Qaydalar yuxarıdan aşağıya doğru yoxlanılır; uyğun gələn ilk qayda tətbiq edilir.</string>
     <string name="routing_settings_comma_tip">Çoxsaylı daxiletmələri vergüllə (,) ayırın.</string>
-    <string name="routing_settings_save">Saxla</string>
-    <string name="routing_settings_delete">Təmizlə</string>
     <string name="routing_settings_rule_title">Marşrutlaşdırma Qaydası Tənzimləmələri</string>
-    <string name="routing_settings_add_rule">Qayda əlavə et</string>
     <string name="routing_settings_import_predefined_rulesets">Əvvəlcədən təyin edilmiş qayda dəstlərini idxal et</string>
-    <string name="routing_settings_import_rulesets_tip">Mövcud qayda dəstləri silinəcək. Davam edilsin?</string>
     <string name="routing_settings_import_rulesets_from_clipboard">Mübadilə buferindən qayda dəstini idxal et</string>
     <string name="routing_settings_import_rulesets_from_qrcode">QR koddan qayda dəstini idxal et</string>
     <string name="routing_settings_export_rulesets_to_clipboard">Qayda dəstini mübadilə buferinə ixrac et</string>
     <string name="routing_settings_locked">Kilidlənib; hazır tənzimləmələri idxal edərkən bu qaydanı saxlayın</string>
-    <string name="routing_settings_domain" translatable="false">domain</string>
-    <string name="routing_settings_ip" translatable="false">ip</string>
     <string name="routing_settings_process">proses (Paket Adı — yalnız Xray TUN istifadə edildikdə, routeOnly aktiv olduqda və Android 10+ versiyasında dəstəklənir)</string>
     <string name="routing_settings_process_select">Paket adını seçin</string>
-    <string name="routing_settings_port" translatable="false">port</string>
-    <string name="routing_settings_protocol" translatable="false">protocol</string>
-    <string name="routing_settings_protocol_tip" translatable="false">[http,tls,bittorrent]</string>
-    <string name="routing_settings_network" translatable="false">network</string>
     <string name="routing_settings_outbound_tag_hint">proxy / direct / block / &lt;%1$s&gt;</string>
-    <string name="routing_settings_outbound_tag" translatable="false">outboundTag</string>
 
     <string name="connection_test_pending">Bağlantını yoxlayın</string>
     <string name="connection_test_testing">Yoxlanılır…</string>
-    <string name="connection_test_testing_count">%d konfiqurasiya yoxlanılır…</string>
     <string name="connection_test_available">Bağlantı %1$s ərzində uğurla quruldu</string>
     <string name="server_test_delay_value">%1$d ms</string>
     <string name="connection_test_error">Bağlantı sınağı uğursuz oldu: %s</string>
-    <string name="connection_test_fail">İnternet əlçatmazdır</string>
-    <string name="connection_test_error_status_code">Xəta kodu: #%d</string>
     <string name="connection_connected">Qoşuldu. Bağlantını yoxlamaq üçün toxunun.</string>
     <string name="connection_not_connected">Qoşulmayıb</string>
     <string name="connection_running_task_left">İcra olunan sınaqlar: %s</string>
@@ -432,7 +348,6 @@
     <string name="update_new_version_found">Yeni versiya tapıldı: %s</string>
     <string name="update_now">İndi yenilə</string>
     <string name="update_check_pre_release">Sınaq versiyalarını yoxla</string>
-    <string name="update_checking_for_update">Yenilənmələr yoxlanılır…</string>
 
     <string name="title_policy_group_type">Siyasət qrupu növü</string>
     <string name="title_policy_group_subscription_id">Abunəlik qrupundan</string>
@@ -441,7 +356,6 @@
     <string name="title_policy_group_fallback">Ehtiyat çıxışı (istəyə bağlı)</string>
 
     <string name="server_proxy_chain_members">Proksi zənciri üzvləri</string>
-    <string name="server_proxy_chain_pick_members">Üzv seçmək üçün bura toxunun</string>
     <string name="server_proxy_chain_member_unselected">Üzv seçin</string>
     <string name="server_proxy_chain_members_unselected">Zəhmət olmasa hər zəncir sətri üçün bir üzv seçin</string>
     <string name="server_proxy_chain_members_insufficient">Kifayət qədər üzv yoxdur</string>
@@ -479,12 +393,6 @@
         <item>Yalnız proksi</item>
     </string-array>
 
-    <string-array name="browser_dialer_mode">
-        <item>Qapat</item>
-        <item>OkHttp</item>
-        <item>WebView</item>
-    </string-array>
-
     <string-array name="ui_mode_night">
         <item>Sistem Standartı</item>
         <item>İşıqlı</item>
@@ -493,6 +401,7 @@
     </string-array>
 
     <string name="routing_preset_china_whitelist">Çin Ağ Siyahısı</string>
+
     <string name="routing_preset_china_blacklist">Çin Qara Siyahısı</string>
     <string name="routing_preset_global">Qlobal</string>
     <string name="routing_preset_iran_whitelist">İran Ağ Siyahısı</string>
@@ -518,7 +427,6 @@
     </string-array>
 
     <string name="backup_location_local">Yerli</string>
-    <string name="backup_location_webdav" translatable="false">WebDAV</string>
 
     <string name="acc_refresh">Jurnalı yenilə</string>
     <string name="toast_permission_denied_for">%1$s icazəsi rədd edildi</string>
@@ -536,7 +444,6 @@
     <string name="acc_search">Axtar</string>
     <string name="acc_add">Konfiqurasiya əlavə et</string>
     <string name="acc_more">Əlavə seçimlər</string>
-    <string name="acc_selected_server">Seçildi</string>
     <string name="acc_share_subscription">Abunəlik keçidini paylaş</string>
     <string name="acc_share_log">Jurnalı paylaş</string>
     <string name="acc_remove">Proksi zənciri üzvünü çıxar</string>
@@ -547,7 +454,6 @@
     <string name="acc_turn_torch_off">Fənəri söndür</string>
     <string name="acc_select_image">Skan etmək üçün şəkil seçin</string>
     <string name="acc_locked">Hazır tənzimləmələri idxal edərkən bu qayda saxlanılır</string>
-    <string name="acc_open_menu">Naviqasiya menyusunu açın</string>
     <string name="acc_edit">Düzəliş et</string>
     <string name="acc_delete">Sil</string>
     <string name="acc_save">Saxla</string>
@@ -564,7 +470,6 @@
     <string name="value_unknown">naməlum</string>
     <string name="sub_info_open_support">Dəstək linkini aç</string>
     <string name="sub_info_open_page">Abunəlik səhifəsini aç</string>
-    <string name="sub_info_traffic" translatable="false">%1$s / %2$s</string>
     <string name="sub_info_unlimited">Limitsiz</string>
 
 </resources>

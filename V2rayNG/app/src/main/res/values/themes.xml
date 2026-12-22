@@ -12,8 +12,6 @@
     <!-- API 27+ adds navigation bar icon appearance in the versioned base theme. -->
     <style name="AppThemeBase" parent="AppThemeBaseCommon" />
 
-    <style name="AppThemeDayNight" parent="AppThemeBase" />
-
     <style name="AppThemeDayNight.NoActionBar" parent="AppThemeBase" />
 
     <style name="AppThemeDayNight.NoActionBar.Translucent" parent="AppThemeBase">

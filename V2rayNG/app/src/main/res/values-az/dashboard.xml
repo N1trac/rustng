@@ -25,4 +25,5 @@
     <string name="dashboard_start_timeout">Xidmət 15 saniyə ərzində cavab vermədi.</string>
     <string name="dashboard_permission_required">Qoşulmaq üçün Android-ə VPN-i başlatmağa icazə verin.</string>
     <string name="dashboard_retry">Yenidən cəhd et</string>
+    <string name="dashboard_ping_timeout">30 saniyə ərzində bağlantı testinə cavab gəlmədi. Yenidən cəhd edin.</string>
 </resources>
