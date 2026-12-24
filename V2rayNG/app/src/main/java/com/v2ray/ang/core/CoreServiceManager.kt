@@ -36,6 +36,7 @@ import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.ensureActive
@@ -72,7 +73,7 @@ object CoreServiceManager {
     private var currentConfig: ProfileItem? = null
     private var processFinder: XrayProcessFinder? = null
     private var browserDialer: IDialerService? = null
-    private var networkMonitor: NetworkMonitor? = null
+    @Volatile private var networkMonitor: NetworkMonitor? = null
     private val connectionTestScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val commandScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -148,16 +149,18 @@ object CoreServiceManager {
     }
 
     @Throws(Exception::class)
-    private fun launchCore(service: Service, vpnInterface: ParcelFileDescriptor?, isReload: Boolean = false) {
+    private fun launchCore(service: Service, vpnInterface: ParcelFileDescriptor?, reloadOwner: NetworkMonitor? = null): Boolean {
         val guid = MmkvManager.getSelectServer() ?: error("No server selected")
         val config = MmkvManager.decodeServerConfig(guid) ?: error("Failed to decode server config")
 
-        LogUtil.i(AppConfig.TAG, "StartCore-Manager: Starting core loop for ${config.remarks}")
+        LogUtil.i(AppConfig.TAG, "StartCore-Manager: Starting core loop for $guid")
         val result = CoreConfigManager.getV2rayConfig(service, guid)
         if (!result.status) {
             error(result.errorMessage.ifBlank { "Failed to get V2Ray config" })
         }
 
+        // Resolving a profile can outlive the requesting network monitor.
+        if (reloadOwner != null && reloadOwner !== networkMonitor) return false
         currentConfig = config
         var tunFd = vpnInterface?.fd ?: 0
         val dialerMode = BrowserDialerMode.from(config.browserDialerMode)
@@ -198,11 +201,12 @@ object CoreServiceManager {
             else -> {}
         }
 
-        if (!isReload) {
+        if (reloadOwner == null) {
             MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_START_SUCCESS, "")
         }
         NotificationManager.startSpeedNotification()
         LogUtil.i(AppConfig.TAG, "StartCore-Manager: Core started successfully")
+        return true
     }
 
     /**
@@ -214,8 +218,9 @@ object CoreServiceManager {
         connectionTestScope.coroutineContext.cancelChildren()
         val service = getService() ?: return false
 
-        networkMonitor?.unregister()
+        val monitor = networkMonitor
         networkMonitor = null
+        monitor?.unregister()
         currentVpnInterface = null
 
         if (isRunning()) {
@@ -257,11 +262,16 @@ object CoreServiceManager {
         if (networkMonitor != null) return
 
         val connectivity = service.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
-        networkMonitor = NetworkMonitor(
+        val monitor = NetworkMonitor(
             connectivity = connectivity,
-            onUnderlyingNetworksChanged = { networks -> serviceControl?.get()?.setUnderlyingNetworks(networks) },
-            onHandover = { reloadCore() },
-        ).also { it.register() }
+            mode = service.javaClass.simpleName,
+            onUnderlyingNetworksChanged = { networks ->
+                serviceControl?.get()?.takeIf { it.getService() === service }?.setUnderlyingNetworks(networks)
+            },
+            onHandover = { owner, ticket -> reloadCore(owner, ticket) },
+        )
+        networkMonitor = monitor
+        if (!monitor.register() && networkMonitor === monitor) networkMonitor = null
     }
 
     /**
@@ -274,10 +284,10 @@ object CoreServiceManager {
      * @return True if the core is running again.
      */
     @Synchronized
-    private fun reloadCore(): Boolean {
-        if (isReloading) return false
+    private fun reloadCore(owner: NetworkMonitor, ticket: Long): Boolean {
+        if (isReloading || owner !== networkMonitor) return false
         val service = getService() ?: return false
-        if (!isRunning()) return false
+        if (!isRunning() || !owner.claim(ticket) || owner !== networkMonitor) return false
 
         return try {
             val tunFd = currentVpnInterface
@@ -287,13 +297,14 @@ object CoreServiceManager {
             LogUtil.i(AppConfig.TAG, "StartCore-Manager: Core reload start...")
 
             coreController.stopLoop()
-            launchCore(service, tunFd, isReload = true)
+            if (owner !== networkMonitor || getService() !== service) return false
+            if (!launchCore(service, tunFd, reloadOwner = owner)) return false
 
             LogUtil.i(AppConfig.TAG, "StartCore-Manager: Core reload finished")
             true
         } catch (e: Exception) {
             val message = e.message?.takeUnless { it.isBlank() } ?: e.javaClass.simpleName
-            LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to reload core: $message", e)
+            LogUtil.e(AppConfig.TAG, service.javaClass.simpleName + " handover: core reload failed", e)
             MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_START_FAILURE, message)
             false
         } finally {
@@ -346,9 +357,9 @@ object CoreServiceManager {
      * Go side format: tag,direction,value;tag,direction,value;
      */
     @Synchronized
-    fun queryAllOutboundTrafficStats(): List<OutboundTrafficStat> {
+    fun queryAllOutboundTrafficStats(owner: Job): List<OutboundTrafficStat> {
         // The stats manager is gone once the core stops, querying it then reaches into freed state.
-        if (!isRunning()) return emptyList()
+        if (!owner.isActive || !isRunning()) return emptyList()
 
         val payload = coreController.queryAllOutboundTrafficStats()
         RustBackend.traffic(payload.orEmpty())?.let { return it }

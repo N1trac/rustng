@@ -7,6 +7,7 @@ import android.app.Service
 import android.content.Intent
 import android.graphics.Color
 import android.os.Build
+import android.os.PowerManager
 import android.os.SystemClock
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
@@ -18,6 +19,8 @@ import com.v2ray.ang.extension.delay
 import com.v2ray.ang.extension.toSpeedString
 import com.v2ray.ang.helper.NotificationHelper
 import com.v2ray.ang.ui.main.MainActivity
+import com.v2ray.ang.util.LogUtil
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -32,7 +35,7 @@ object NotificationManager {
     private const val NOTIFICATION_PENDING_INTENT_STOP_V2RAY = 1
     private const val NOTIFICATION_PENDING_INTENT_RESTART_V2RAY = 2
     private const val NOTIFICATION_ICON_THRESHOLD = 3000
-    private const val QUERY_INTERVAL_MS = 3000L
+    private val speedScope = CoroutineScope(Dispatchers.IO)
 
     @Volatile private var lastQueryTime = 0L
     private var baseNotification: Notification? = null
@@ -43,15 +46,26 @@ object NotificationManager {
      */
     @Synchronized
     fun startSpeedNotification() {
-        if (MmkvManager.decodeSettingsBool(AppConfig.PREF_SPEED_ENABLED) != true) return
-        if (speedNotificationJob != null || CoreServiceManager.isRunning() == false) return
+        val service = getService() ?: return
+        val power = service.getSystemService(PowerManager::class.java) ?: return
+        val enabled = MmkvManager.decodeSettingsBool(AppConfig.PREF_SPEED_ENABLED) == true
+        if (!shouldPollSpeed(power.isInteractive, speedNotificationJob?.isActive == true, enabled)) return
+        if (!CoreServiceManager.isRunning()) return
 
-        var lastZeroSpeed = false
-
-        speedNotificationJob = CoroutineScope(Dispatchers.IO).launch {
+        speedNotificationJob = speedScope.launch {
+            var quietSamples = 0
             while (isActive) {
-                delay(QUERY_INTERVAL_MS)
-                lastZeroSpeed = updateSpeedNotificationOnce(lastZeroSpeed, coroutineContext.job)
+                delay(speedInterval(quietSamples))
+                if (!power.isInteractive) return@launch
+                try {
+                    val idle = updateSpeedNotificationOnce(quietSamples > 0, coroutineContext.job)
+                    quietSamples = if (idle) (quietSamples + 1).coerceAtMost(10) else 0
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: RuntimeException) {
+                    LogUtil.w(AppConfig.TAG, service.javaClass.simpleName + " traffic: speed update failed", error)
+                    quietSamples = 10
+                }
             }
         }
     }
@@ -64,7 +78,9 @@ object NotificationManager {
     fun showNotification(currentConfig: ProfileItem?) {
         val service = getService() ?: return
 
-        // Reset last query time to avoid querying stats too soon after showing the notification
+        // A core reload replaces the counters even if the screen never turned off.
+        speedNotificationJob?.cancel()
+        speedNotificationJob = null
         lastQueryTime = SystemClock.elapsedRealtime()
 
         val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
@@ -225,7 +241,7 @@ object NotificationManager {
         val sinceLastQueryIn = (queryTime - lastQueryTime)
 
         // If the query interval is too short, skip this round to avoid excessive CPU usage
-        if (sinceLastQueryIn < QUERY_INTERVAL_MS) return lastZeroSpeed
+        if (sinceLastQueryIn < speedInterval(0)) return lastZeroSpeed
         val sinceLastQueryInSeconds = sinceLastQueryIn / 1000.0
 
         var proxyUplink = 0L
@@ -233,7 +249,7 @@ object NotificationManager {
         var directUplink = 0L
         var directDownlink = 0L
 
-        CoreServiceManager.queryAllOutboundTrafficStats().forEach { stat ->
+        CoreServiceManager.queryAllOutboundTrafficStats(owner).forEach { stat ->
             when {
                 stat.tag == AppConfig.TAG_DIRECT -> {
                     when (stat.direction) {
@@ -286,3 +302,13 @@ object NotificationManager {
 }
 
 internal fun ownsSpeedSample(owner: Job, active: Job?) = owner === active && owner.isActive
+
+internal fun shouldPollSpeed(interactive: Boolean, polling: Boolean, enabled: Boolean) =
+    interactive && !polling && enabled
+
+// The active rate remains three seconds. Back off only after consecutive empty reads.
+internal fun speedInterval(quietSamples: Int): Long = when {
+    quietSamples >= 10 -> 12_000L
+    quietSamples >= 3 -> 6_000L
+    else -> 3_000L
+}
