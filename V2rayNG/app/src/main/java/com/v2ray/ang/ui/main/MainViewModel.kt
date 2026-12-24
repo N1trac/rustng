@@ -14,6 +14,7 @@ import com.v2ray.ang.R
 import com.v2ray.ang.dto.ConnectionTestResult
 import com.v2ray.ang.dto.GroupMapItem
 import com.v2ray.ang.dto.LocateTarget
+import com.v2ray.ang.dto.RealPingPacket
 import com.v2ray.ang.dto.RealPingResult
 import com.v2ray.ang.dto.TestServiceMessage
 import com.v2ray.ang.dto.entities.ProfileItem
@@ -52,25 +53,25 @@ import java.util.concurrent.ConcurrentHashMap
 
 private fun applyTestDelayResults(
     servers: List<ServersCache>,
-    updates: Map<String, Long>,
+    updates: Map<String, RealPingResult>,
 ): List<ServersCache> = servers.map { server ->
-    val delayMillis = updates[server.guid]
-    if (delayMillis == null || delayMillis == server.testDelayMillis) {
+    val reading = updates[server.guid]
+    if (reading == null || (reading.delayMillis == server.testDelayMillis && reading.cached == server.delayCached)) {
         server
     } else {
-        server.copy(testDelayMillis = delayMillis)
+        server.copy(testDelayMillis = reading.delayMillis, delayCached = reading.cached)
     }
 }
 
 private fun applyTestDelayResultsToRows(
     rows: List<ServerRowUiModel>,
-    updates: Map<String, Long>,
+    updates: Map<String, RealPingResult>,
 ): List<ServerRowUiModel> = rows.map { row ->
-    val delayMillis = updates[row.guid]
-    if (delayMillis == null || delayMillis == row.testDelayMillis) {
+    val reading = updates[row.guid]
+    if (reading == null || (reading.delayMillis == row.testDelayMillis && reading.cached == row.delayCached)) {
         row
     } else {
-        row.copy(testDelayMillis = delayMillis)
+        row.copy(testDelayMillis = reading.delayMillis, delayCached = reading.cached)
     }
 }
 
@@ -193,7 +194,7 @@ class MainViewModel(
     private var selectedGroupLoadJob: Job? = null
     private var reloadJob: Job? = null
     private var testResultFlushJob: Job? = null
-    private val pendingTestResults = linkedMapOf<String, Long>()
+    private val pendingTestResults = linkedMapOf<String, RealPingResult>()
 
     private val testRequests = MainTestRequests()
     private var bulkTestJob: Job? = null
@@ -259,7 +260,7 @@ class MainViewModel(
 
             MainServiceEvent.StateStopSuccess -> updateRunningState(false)
             is MainServiceEvent.MeasureDelayResult -> {
-                if (!uiState.value.isRunning || !testRequests.completeCurrent(event.requestId)) return
+                if (!uiState.value.isRunning || !testRequests.acceptResult(event.requestId, event.result)) return
                 pingTimeout?.cancel()
                 _uiState.update { it.copy(isTesting = testRequests.isTesting, status = MainStatus.ConnectionTest(event.result)) }
             }
@@ -299,11 +300,17 @@ class MainViewModel(
         }
     }
 
-    private fun queueTestResult(result: RealPingResult, request: MainTestRequests.Bulk) {
-        pendingTestResults[result.guid] = result.delayMillis
+    private fun queueTestResult(result: RealPingPacket, request: MainTestRequests.Bulk) {
+        val first = uiState.value.pingReport == null
+        result.results.forEach { pendingTestResults[it.guid] = it }
+        _uiState.update { state ->
+            val previous = state.pingReport ?: PingReport(request.groupId)
+            state.copy(pingReport = previous.plus(result.results))
+        }
         if (testResultFlushJob?.isActive == true) return
 
         testResultFlushJob = viewModelScope.launch {
+            if (first) flushPendingTestResults(request)
             while (pendingTestResults.isNotEmpty()) {
                 delay(TEST_RESULT_FLUSH_INTERVAL_MS)
                 flushPendingTestResults(request)
@@ -330,7 +337,7 @@ class MainViewModel(
         }
     }
 
-    private fun ServerGroupUiState.withDelays(updates: Map<String, Long>) = ServerGroupUiState(
+    private fun ServerGroupUiState.withDelays(updates: Map<String, RealPingResult>) = ServerGroupUiState(
         servers = applyTestDelayResults(servers, updates),
         rows = applyTestDelayResultsToRows(rows, updates),
     )
@@ -340,10 +347,7 @@ class MainViewModel(
         MainStatus.Connected -> dataSource.getString(R.string.connection_connected)
         MainStatus.PingTimeout -> dataSource.getString(R.string.dashboard_ping_timeout)
         MainStatus.Testing -> dataSource.getString(R.string.connection_test_testing)
-        is MainStatus.TestProgress -> dataSource.getString(
-            R.string.connection_running_task_left,
-            status.progress
-        )
+        is MainStatus.TestProgress -> status.progress
 
         is MainStatus.ConnectionTest -> formatConnectionTestResult(status.result)
     }
@@ -395,6 +399,8 @@ class MainViewModel(
             MainAction.ToggleCompact -> changeDisplay { it.copy(compact = !it.compact) }
             MainAction.RefreshGroups -> setupGroupTab(forceRefresh = true)
             MainAction.TestAllServers -> testAllRealPing(true)
+            MainAction.TestAllFresh -> testAllRealPing(onlyTcp = true, fresh = true)
+            MainAction.TestAllSmart -> testAllRealPing(smart = true)
             MainAction.TestRealAllServers -> testAllRealPing()
             MainAction.CancelTesting -> cancelAllPing()
             MainAction.RemoveAllServers -> removeAllServerAsync()
@@ -471,7 +477,8 @@ class MainViewModel(
             ServersCache(
                 guid = guid,
                 profile = profile,
-                testDelayMillis = affiliation?.testDelayMillis ?: 0L
+                testDelayMillis = affiliation?.testDelayMillis ?: 0L,
+                delayCached = affiliation?.delayCached == true
             )
         }
 
@@ -940,7 +947,7 @@ class MainViewModel(
         }
     }
 
-    fun testAllRealPing(onlyTcp: Boolean = false) {
+    fun testAllRealPing(onlyTcp: Boolean = false, smart: Boolean = false, fresh: Boolean = false) {
         cancelAllPing()
         val groupId = uiState.value.selectedGroupId
         val servers = currentServers()
@@ -952,11 +959,11 @@ class MainViewModel(
             current.copy(
                 servers = current.servers.map { server ->
                     if (server.testDelayMillis == 0L) server
-                    else server.copy(testDelayMillis = 0L)
+                    else server.copy(testDelayMillis = 0L, delayCached = false)
                 },
                 rows = current.rows.map { row ->
                     if (row.testDelayMillis == 0L) row
-                    else row.copy(testDelayMillis = 0L)
+                    else row.copy(testDelayMillis = 0L, delayCached = false)
                 }
             )
         }
@@ -965,18 +972,21 @@ class MainViewModel(
             key = AppConfig.MSG_MEASURE_CONFIG_START,
             subscriptionId = groupId,
             serverGuids = if (keywordFilter.isNotEmpty()) serverGuids else emptyList(),
-            onlyTcp = onlyTcp
+            onlyTcp = onlyTcp,
+            smart = smart,
+            fresh = fresh
         )
         _uiState.update {
             it.copy(
                 isTesting = true,
+                pingReport = null,
                 status = MainStatus.Testing
             )
         }
         bulkTestJob = viewModelScope.launch {
             withContext(ioDispatcher) {
                 dataSource.clearAllTestDelayResults(serverGuids)
-                val reset = serverGuids.associateWith { 0L }
+                val reset = serverGuids.associateWith { RealPingResult(it, 0L) }
                 cacheMutex.withLock {
                     groupDataCache[groupId]?.let { cached ->
                         groupDataCache[groupId] = cached.withDelays(reset)
@@ -1085,6 +1095,6 @@ class MainViewModel(
     }
 
     private companion object {
-        const val TEST_RESULT_FLUSH_INTERVAL_MS = 500L
+        const val TEST_RESULT_FLUSH_INTERVAL_MS = 160L
     }
 }

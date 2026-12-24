@@ -26,4 +26,10 @@
     <string name="dashboard_permission_required">Qoşulmaq üçün Android-ə VPN-i başlatmağa icazə verin.</string>
     <string name="dashboard_retry">Yenidən cəhd et</string>
     <string name="dashboard_ping_timeout">30 saniyə ərzində bağlantı testinə cavab gəlmədi. Yenidən cəhd edin.</string>
+    <string name="ping_quick">Sürətli · TCP</string>
+    <string name="ping_fresh">TCP-ni keşsiz təkrarla</string>
+    <string name="ping_accurate">Dəqiq · profil vasitəsilə</string>
+    <string name="ping_smart">Ağıllı · TCP və profil</string>
+    <string name="ping_report">Uğurlu %1$d · Xəta %2$d · Vaxt bitdi %3$d · Ötürüldü %4$d · Keşdən %5$d</string>
+    <string name="ping_cached">Keş</string>
 </resources>

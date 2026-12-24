@@ -26,4 +26,10 @@
     <string name="dashboard_permission_required">সংযোগ করতে Android-কে VPN চালু করার অনুমতি দিন।</string>
     <string name="dashboard_retry">আবার চেষ্টা করুন</string>
     <string name="dashboard_ping_timeout">৩০ সেকেন্ডে সংযোগ পরীক্ষার উত্তর পাওয়া যায়নি। আবার চেষ্টা করুন।</string>
+    <string name="ping_quick">দ্রুত · TCP</string>
+    <string name="ping_fresh">ক্যাশ ছাড়া TCP আবার পরীক্ষা করুন</string>
+    <string name="ping_accurate">নির্ভুল · প্রোফাইল দিয়ে</string>
+    <string name="ping_smart">স্মার্ট · TCP ও প্রোফাইল</string>
+    <string name="ping_report">সফল %1$d · ত্রুটি %2$d · সময় শেষ %3$d · বাদ %4$d · ক্যাশ থেকে %5$d</string>
+    <string name="ping_cached">ক্যাশ</string>
 </resources>

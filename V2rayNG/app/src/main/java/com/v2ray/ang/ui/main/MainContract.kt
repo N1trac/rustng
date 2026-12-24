@@ -28,6 +28,7 @@ data class MainUiState(
     val startIssue: StartIssue? = null,
     val isRunning: Boolean = false,
     val isTesting: Boolean = false,
+    val pingReport: PingReport? = null,
     val status: MainStatus = MainStatus.Disconnected,
     val locateTarget: LocateTarget? = null,
     val confirmRemove: Boolean = false,
@@ -48,6 +49,8 @@ sealed interface MainAction {
     data object RetryStart : MainAction
     data object TestCurrentServer : MainAction
     data object TestAllServers : MainAction
+    data object TestAllFresh : MainAction
+    data object TestAllSmart : MainAction
     data object TestRealAllServers : MainAction
     data object CancelTesting : MainAction
     data object RemoveAllServers : MainAction

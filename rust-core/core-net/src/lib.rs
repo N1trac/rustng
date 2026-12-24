@@ -42,6 +42,17 @@ pub enum Failure {
 type Result = std::result::Result<u64, Failure>;
 
 pub async fn ping_batch(probes: Vec<Probe>, parallelism: usize, deadline: Duration) -> Vec<Result> {
+    // Android streams one target per available worker. A TCP connect needs
+    // neither a TLS trust store nor an HTTP pool or a second Tokio task.
+    if let [Probe::Tcp { host, port }] = probes.as_slice() {
+        let start = Instant::now();
+        let result = timeout(deadline, connect(host, *port))
+            .await
+            .unwrap_or(Err(Failure::Timeout))
+            .map(|_| u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX));
+        return vec![result];
+    }
+
     let roots = RootCertStore::from_iter(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
     // Keep ring for the Android NDK build. Revisit when ring supports post-quantum key exchange.
     #[allow(deprecated)]

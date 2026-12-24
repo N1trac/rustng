@@ -409,18 +409,22 @@ object CoreServiceManager {
             }
 
             ensureActive()
-            val endpoint = if (time >= 0) SpeedtestManager.getRemoteIPInfo() else null
-            val result = ConnectionTestResult(
-                delayMillis = time,
-                errorMessage = errorStr,
-                country = endpoint?.country,
-                ipAddress = endpoint?.ipAddress,
-            )
-            withContext(Dispatchers.Main.immediate) {
-                if (isRunning()) {
+            val result = ConnectionTestResult(time, errorStr)
+            val sent = withContext(Dispatchers.Main.immediate) {
+                if (isRunning() && !isReloading) {
                     MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_RESULT, result, requestId)
+                    true
                 } else {
                     MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_CANCEL, "", requestId)
+                    false
+                }
+            }
+            if (!sent || time < 0) return@launch
+            val endpoint = SpeedtestManager.getRemoteIPInfo() ?: return@launch
+            withContext(Dispatchers.Main.immediate) {
+                if (isRunning() && !isReloading) {
+                    val enriched = result.copy(country = endpoint.country, ipAddress = endpoint.ipAddress)
+                    MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_RESULT, enriched, requestId)
                 }
             }
         }.invokeOnCompletion { cause ->

@@ -239,6 +239,17 @@ class RustBackendTest {
     }
 
     @Test
+    fun singleTcpProbeRunsWithoutAnHttpClient() {
+        ServerSocket(0, 4, InetAddress.getByName("127.0.0.1")).use { listener ->
+            runBlocking {
+                val valid = RustBackend.tcpBatch(listOf("127.0.0.1" to listener.localPort))
+                assertTrue(requireNotNull(valid).single() >= 0)
+                assertEquals(-1L, RustBackend.tcpBatch(listOf("" to 80))?.single())
+            }
+        }
+    }
+
+    @Test
     fun tcpBridgeReturnsResultsInOrder() {
         ServerSocket(0, 4, InetAddress.getByName("127.0.0.1")).use { listener ->
             val delays = runBlocking {

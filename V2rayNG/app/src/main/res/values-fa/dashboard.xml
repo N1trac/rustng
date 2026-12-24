@@ -26,4 +26,10 @@
     <string name="dashboard_permission_required">برای اتصال به اندروید اجازه دهید VPN را راه‌اندازی کند.</string>
     <string name="dashboard_retry">تلاش دوباره</string>
     <string name="dashboard_ping_timeout">آزمایش اتصال پس از ۳۰ ثانیه پاسخی نگرفت. دوباره تلاش کنید.</string>
+    <string name="ping_quick">سریع · TCP</string>
+    <string name="ping_fresh">تکرار TCP بدون حافظهٔ پنهان</string>
+    <string name="ping_accurate">دقیق · از طریق پروفایل</string>
+    <string name="ping_smart">هوشمند · TCP و پروفایل</string>
+    <string name="ping_report">موفق %1$d · خطا %2$d · پایان مهلت %3$d · ردشده %4$d · از حافظهٔ پنهان %5$d</string>
+    <string name="ping_cached">ذخیره‌شده</string>
 </resources>

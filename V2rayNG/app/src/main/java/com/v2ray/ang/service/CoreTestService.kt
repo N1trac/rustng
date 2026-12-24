@@ -10,6 +10,7 @@ import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.core.CoreNativeManager
 import com.v2ray.ang.dto.RealPingEvent
+import com.v2ray.ang.dto.RealPingPacket
 import com.v2ray.ang.dto.RealPingResult
 import com.v2ray.ang.dto.TestServiceMessage
 import com.v2ray.ang.enums.NotificationChannelType
@@ -119,13 +120,28 @@ class CoreTestService : Service() {
 
         if (guidsList.isNotEmpty()) {
             lateinit var worker: RealPingWorkerService
+            val pending = ArrayList<RealPingResult>(64)
+            fun flush() {
+                if (pending.isEmpty()) return
+                MessageHelper.sendMsg2UI(this, AppConfig.MSG_MEASURE_CONFIG_SUCCESS, RealPingPacket(pending.toList()), requestId)
+                pending.clear()
+            }
             worker = RealPingWorkerService(
                 context = this,
                 guids = guidsList,
                 onlyTcp = message.onlyTcp,
+                smart = message.smart,
+                fresh = message.fresh,
                 onEvent = { event ->
                     if (activeWorkers.containsKey(worker)) {
-                        handleWorkerEvent(event, message, requestId) { activeWorkers.remove(worker) }
+                        if (event is RealPingEvent.Result) {
+                            MmkvManager.encodeServerTestDelayMillis(event.guid, event.delayMillis, event.cached)
+                            pending.add(RealPingResult(event.guid, event.delayMillis, event.cached, event.timeout))
+                            if (pending.size >= 64) flush()
+                        } else {
+                            flush()
+                            handleWorkerEvent(event, message, requestId) { activeWorkers.remove(worker) }
+                        }
                     }
                 }
             )
@@ -144,25 +160,23 @@ class CoreTestService : Service() {
                 NotificationHelper.updateNotification(
                     channelType = NotificationChannelType.CORE_TEST,
                     context = this,
-                    title = getString(R.string.app_name),
+                    title = getString(when {
+                        message.onlyTcp -> R.string.title_ping_all_server
+                        message.smart -> R.string.ping_smart
+                        else -> R.string.title_real_ping_all_server
+                    }),
                     content = getString(R.string.connection_running_task_left, event.text)
                 )
                 MessageHelper.sendMsg2UI(this, AppConfig.MSG_MEASURE_CONFIG_NOTIFY, event.text, requestId)
             }
 
-            is RealPingEvent.Result -> {
-                MmkvManager.encodeServerTestDelayMillis(event.guid, event.delayMillis)
-                MessageHelper.sendMsg2UI(
-                    this,
-                    AppConfig.MSG_MEASURE_CONFIG_SUCCESS,
-                    RealPingResult(event.guid, event.delayMillis),
-                    requestId,
-                )
-            }
+            is RealPingEvent.Result -> Unit // Already persisted and batched by the worker callback.
 
             is RealPingEvent.Finish -> {
                 if (message.subscriptionId.isNotEmpty()) {
-                    if (MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_REMOVE_INVALID_AFTER_TEST, false)) {
+                    if (!message.onlyTcp && !message.smart && message.serverGuids.isEmpty() &&
+                        MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_REMOVE_INVALID_AFTER_TEST, false)
+                    ) {
                         AngConfigManager.removeInvalidServer(message.subscriptionId)
                     }
 

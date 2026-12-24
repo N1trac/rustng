@@ -187,6 +187,8 @@ fun MainScreen(
                     MainMoreMenuAction.LocateSelected -> onAction(MainAction.LocateSelectedServer)
                     MainMoreMenuAction.SortByTestResults -> onAction(MainAction.SortByTestResults)
                     MainMoreMenuAction.TestAll -> onAction(MainAction.TestAllServers)
+                    MainMoreMenuAction.TestAllFresh -> onAction(MainAction.TestAllFresh)
+                    MainMoreMenuAction.TestAllSmart -> onAction(MainAction.TestAllSmart)
                     MainMoreMenuAction.TestAllRealPing -> onAction(MainAction.TestRealAllServers)
                     MainMoreMenuAction.UpdateSubscriptions -> onAction(MainAction.UpdateSubscriptions)
                 }
@@ -229,8 +231,23 @@ fun MainScreen(
                             }
                         }
                         if (uiState.isTesting) {
-                            Text(mainViewModel.formatStatus(uiState.status), modifier = Modifier.padding(horizontal = 16.dp),
-                                style = MaterialTheme.typography.bodySmall)
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(mainViewModel.formatStatus(uiState.status), modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.bodyMedium)
+                                TextButton(onClick = { onAction(MainAction.CancelTesting) }) {
+                                    Text(stringResource(R.string.action_cancel))
+                                }
+                            }
+                        } else {
+                            uiState.pingReport?.takeIf { it.groupId == uiState.selectedGroupId }?.let { report ->
+                                Text(
+                                    stringResource(R.string.ping_report, report.success, report.failed, report.timeout,
+                                        report.skipped, report.cached),
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                         if (groups.isEmpty() && !isLoading) {
                             Text(stringResource(R.string.dashboard_empty), modifier = Modifier.align(Alignment.CenterHorizontally).padding(24.dp))

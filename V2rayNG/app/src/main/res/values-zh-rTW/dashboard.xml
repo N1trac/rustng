@@ -26,4 +26,10 @@
     <string name="dashboard_permission_required">請允許 Android 啟動 VPN 以建立連線。</string>
     <string name="dashboard_retry">重試</string>
     <string name="dashboard_ping_timeout">連線測試在 30 秒內沒有收到回應，請再試一次。</string>
+    <string name="ping_quick">快速 · TCP</string>
+    <string name="ping_fresh">重新測試 TCP（不用快取）</string>
+    <string name="ping_accurate">精確 · 透過設定檔</string>
+    <string name="ping_smart">智慧 · TCP 和設定檔</string>
+    <string name="ping_report">成功 %1$d · 錯誤 %2$d · 逾時 %3$d · 略過 %4$d · 快取 %5$d</string>
+    <string name="ping_cached">快取</string>
 </resources>

@@ -302,7 +302,8 @@ private fun ServerListItem(
     val testResult = if (row.testDelayMillis == 0L) {
         ""
     } else {
-        stringResource(R.string.server_test_delay_value, row.testDelayMillis)
+        val delay = stringResource(R.string.server_test_delay_value, row.testDelayMillis)
+        if (row.delayCached) stringResource(R.string.ping_cached) + " · " + delay else delay
     }
     val colors = MaterialTheme.colorScheme
     val pinned = row.guid in display.favorites

@@ -1,5 +1,7 @@
 package com.v2ray.ang.ui.main
 
+import com.v2ray.ang.dto.ConnectionTestResult
+import com.v2ray.ang.dto.RealPingResult
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -8,6 +10,38 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class MainTestRequestsTest {
+    @Test
+    fun delayIsImmediatelyFinalAndOnlyOneMatchingEnrichmentCanFollow() {
+        val requests = MainTestRequests()
+        val delay = ConnectionTestResult(42)
+        val details = delay.copy(country = "GB")
+        val first = requests.beginCurrent()
+        assertTrue(requests.acceptResult(first, delay))
+        assertFalse(requests.isTesting)
+        assertFalse(requests.acceptResult(first, delay))
+        val next = requests.beginCurrent()
+        assertFalse(requests.acceptResult(first, details))
+        assertTrue(requests.acceptResult(next, delay))
+        assertTrue(requests.acceptResult(next, details))
+        assertFalse(requests.acceptResult(next, details))
+        val stopped = requests.beginCurrent()
+        requests.acceptResult(stopped, delay)
+        requests.invalidateCurrent()
+        assertFalse(requests.acceptResult(stopped, details))
+        val failed = requests.beginCurrent()
+        requests.acceptResult(failed, ConnectionTestResult(-1))
+        assertFalse(requests.acceptResult(failed, details))
+    }
+
+    @Test
+    fun skippedProfilesAndTimeoutsAreNeverCountedAsSuccesses() {
+        val report = PingReport("g").plus(listOf(
+            RealPingResult("a", 0), RealPingResult("b", 50, cached = true),
+            RealPingResult("c", -1, timeout = true), RealPingResult("d", -1),
+        ))
+        assertEquals(PingReport("g", 1, 1, 1, 1, 1), report)
+    }
+
     @Test
     fun timeoutReleasesOnlyItsOwnPingAndRejectsLateResponses() {
         val requests = MainTestRequests()

@@ -26,4 +26,10 @@
     <string name="dashboard_permission_required">Для подключения разрешите Android запустить VPN.</string>
     <string name="dashboard_retry">Повторить</string>
     <string name="dashboard_ping_timeout">Проверка соединения не получила ответа за 30 секунд. Повторите попытку.</string>
+    <string name="ping_quick">Быстрый · TCP</string>
+    <string name="ping_fresh">Повторить TCP без кеша</string>
+    <string name="ping_accurate">Точный · через профиль</string>
+    <string name="ping_smart">Умный · TCP и профиль</string>
+    <string name="ping_report">Успешно %1$d · Ошибок %2$d · Тайм-аутов %3$d · Пропущено %4$d · Из кеша %5$d</string>
+    <string name="ping_cached">Кеш</string>
 </resources>

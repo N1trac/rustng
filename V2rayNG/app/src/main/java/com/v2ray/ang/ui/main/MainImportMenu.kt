@@ -34,8 +34,10 @@ enum class MainMoreMenuAction(@StringRes val labelRes: Int) {
     ExportAll(R.string.title_export_all),
     LocateSelected(R.string.title_locate_selected_config),
     SortByTestResults(R.string.title_sort_by_test_results),
-    TestAll(R.string.title_ping_all_server),
-    TestAllRealPing(R.string.title_real_ping_all_server),
+    TestAll(R.string.ping_quick),
+    TestAllFresh(R.string.ping_fresh),
+    TestAllRealPing(R.string.ping_accurate),
+    TestAllSmart(R.string.ping_smart),
     UpdateSubscriptions(R.string.title_sub_update)
 }
 

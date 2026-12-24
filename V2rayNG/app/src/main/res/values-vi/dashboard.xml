@@ -26,4 +26,10 @@
     <string name="dashboard_permission_required">Cho phép Android khởi động VPN để kết nối.</string>
     <string name="dashboard_retry">Thử lại</string>
     <string name="dashboard_ping_timeout">Kiểm tra kết nối không nhận được phản hồi sau 30 giây. Hãy thử lại.</string>
+    <string name="ping_quick">Nhanh · TCP</string>
+    <string name="ping_fresh">Kiểm tra lại TCP không dùng bộ nhớ đệm</string>
+    <string name="ping_accurate">Chính xác · qua cấu hình</string>
+    <string name="ping_smart">Thông minh · TCP và cấu hình</string>
+    <string name="ping_report">Thành công %1$d · Lỗi %2$d · Hết giờ %3$d · Bỏ qua %4$d · Từ bộ nhớ đệm %5$d</string>
+    <string name="ping_cached">Đã lưu</string>
 </resources>

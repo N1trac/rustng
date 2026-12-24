@@ -26,4 +26,10 @@
     <string name="dashboard_permission_required">اسمح لنظام Android بتشغيل VPN للاتصال.</string>
     <string name="dashboard_retry">إعادة المحاولة</string>
     <string name="dashboard_ping_timeout">لم يتم الرد على اختبار الاتصال خلال 30 ثانية. حاول مرة أخرى.</string>
+    <string name="ping_quick">سريع · TCP</string>
+    <string name="ping_fresh">إعادة TCP دون ذاكرة مؤقتة</string>
+    <string name="ping_accurate">دقيق · عبر الملف</string>
+    <string name="ping_smart">ذكي · TCP والملف</string>
+    <string name="ping_report">نجاح %1$d · أخطاء %2$d · انتهاء المهلة %3$d · تخطٍ %4$d · من الذاكرة %5$d</string>
+    <string name="ping_cached">مخزّن</string>
 </resources>

@@ -9,7 +9,7 @@ import com.v2ray.ang.AngApplication
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.ConnectionTestResult
-import com.v2ray.ang.dto.RealPingResult
+import com.v2ray.ang.dto.RealPingPacket
 import com.v2ray.ang.dto.SubscriptionUpdateResult
 import com.v2ray.ang.dto.TestServiceMessage
 import com.v2ray.ang.dto.entities.ProfileItem
@@ -71,7 +71,7 @@ class MainRepository(
                 AppConfig.MSG_MEASURE_DELAY_CANCEL -> MainServiceEvent.MeasureDelayCancelled(requestId)
 
                 AppConfig.MSG_MEASURE_CONFIG_SUCCESS -> safeIntent
-                    .serializable<RealPingResult>("content")
+                    .serializable<RealPingPacket>("content")
                     ?.let { MainServiceEvent.MeasureConfigSuccess(it, requestId) }
                 AppConfig.MSG_MEASURE_CONFIG_NOTIFY -> MainServiceEvent.MeasureConfigNotify(
                     safeIntent.getStringExtra("content").orEmpty(), requestId

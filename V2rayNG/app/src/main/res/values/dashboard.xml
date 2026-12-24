@@ -26,4 +26,10 @@
     <string name="dashboard_permission_required">Allow Android to start the VPN to connect.</string>
     <string name="dashboard_retry">Retry</string>
     <string name="dashboard_ping_timeout">No reply to the connection test in 30 seconds. Try again.</string>
+    <string name="ping_quick">Quick · TCP</string>
+    <string name="ping_fresh">Repeat TCP without cache</string>
+    <string name="ping_accurate">Accurate · via profile</string>
+    <string name="ping_smart">Smart · TCP + profile</string>
+    <string name="ping_report">OK %1$d · Errors %2$d · Timeouts %3$d · Skipped %4$d · Cached %5$d</string>
+    <string name="ping_cached">Cached</string>
 </resources>

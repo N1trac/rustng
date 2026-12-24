@@ -317,7 +317,11 @@ internal object RustBackend : FmtBase() {
         val targets = endpoints.map { (host, port) -> ProbeTarget.Tcp(host, port.toUShort()) }
         return try {
             pingProfiles(targets, targets.size.toUInt(), 1000u).map {
-                (it as? ProbeResult.Success)?.millis?.toLong() ?: -1L
+                when (it) {
+                    is ProbeResult.Success -> it.millis.toLong()
+                    is ProbeResult.Timeout -> -2L
+                    else -> -1L
+                }
             }
         } catch (error: BridgeException) {
             LogUtil.e(AppConfig.TAG, "Rust TCP batch failed", error)
